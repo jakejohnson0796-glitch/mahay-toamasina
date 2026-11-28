@@ -27,7 +27,7 @@ from ..models import (
 )
 from ..telephone import TelephoneInvalide, normaliser_telephone
 from ..templating import templates
-from ..permissions import Permission, est_administrateur_global, has_permission, responsable_approuve
+from ..permissions import Permission, compte_actif, est_administrateur_global, has_permission, responsable_approuve
 from ..bulletins import calculer_moyenne_generale, lire_snapshot_bulletin
 
 router = APIRouter()
@@ -507,7 +507,7 @@ def associer_responsable_eleve(
         return RedirectResponse("/admin/responsables-eleves?erreur=profil", status_code=303)
     if (
         responsable.banni
-        or eleve.banni
+        or not compte_actif(eleve)
         or responsable.id == eleve.id
         or eleve.role != RoleUtilisateur.ETUDIANT
     ):
