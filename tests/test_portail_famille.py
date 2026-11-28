@@ -466,7 +466,7 @@ def test_inscription_responsable_et_templates_famille_sont_coherents():
     assert "NoteSeance" not in family_router
     assert 'class EvenementLienResponsableEleve' in (ROOT / "app" / "models.py").read_text(encoding="utf-8")
     assert "EvenementLienResponsableEleve" in family_router
-    assert 'eleve.profil_souhaite != "eleve"' in family_router
+    assert "not compte_actif(eleve)" in family_router
     assert "responsable_approuve(responsable)" in family_router
     assert 'identifiant_eleve: str = Form("")' in family_router
     assert 'Utilisateur.identifiant_connexion == identifiant_eleve_nettoye' in family_router
