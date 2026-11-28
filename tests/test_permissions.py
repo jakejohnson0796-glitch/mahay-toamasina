@@ -23,6 +23,16 @@ def _professeur(*, identifiant=10, statut="approuve", profil="professeur"):
     )
 
 
+def _sponsor(*, statut="approuve", profil="sponsor"):
+    return SimpleNamespace(
+        id=40,
+        role=RoleUtilisateur.SPONSOR,
+        profil_souhaite=profil,
+        statut_verification_sponsor=statut,
+        banni=False,
+    )
+
+
 def _etudiant(*, identifiant=20):
     return SimpleNamespace(
         id=identifiant,
@@ -66,6 +76,11 @@ def test_gestion_cours_exige_a_la_fois_approbation_et_propriete():
     assert not peut_gerer_cours(cours, _professeur(identifiant=11))
     assert not peut_gerer_cours(cours, _professeur(identifiant=10, statut="en_attente"))
     assert not peut_gerer_cours(cours, _etudiant())
+
+
+def test_demande_partenariat_sponsor_repose_sur_le_role_effectif_approuve():
+    assert has_permission(_sponsor(profil="eleve"), Permission.SPONSOR_PARTNERSHIP_REQUEST)
+    assert not has_permission(_sponsor(statut="en_attente"), Permission.SPONSOR_PARTNERSHIP_REQUEST)
 
 
 def test_demande_professeur_en_attente_ne_recoit_aucune_permission_enseignant():
