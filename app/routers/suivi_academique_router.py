@@ -15,7 +15,7 @@ from ..csrf import verifier_csrf
 from ..database import get_session
 from ..models import (
     Cours, Devoir, InscriptionCours, Notification, PointagePresence,
-    PresenceSeance, RenduDevoir, RoleUtilisateur, Seance, StatutPointage,
+    PresenceSeance, RenduDevoir, Seance, StatutPointage,
     TypeNotification, Utilisateur,
 )
 from ..templating import templates
