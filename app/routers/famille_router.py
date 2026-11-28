@@ -491,7 +491,7 @@ def associer_responsable_eleve(
     responsable = session.exec(
         select(Utilisateur).where(
             Utilisateur.telephone == telephone_parent,
-            Utilisateur.profil_souhaite == "responsable",
+            Utilisateur.role == RoleUtilisateur.RESPONSABLE,
         )
     ).first()
     eleve = session.exec(
@@ -510,7 +510,6 @@ def associer_responsable_eleve(
         or eleve.banni
         or responsable.id == eleve.id
         or eleve.role != RoleUtilisateur.ETUDIANT
-        or eleve.profil_souhaite != "eleve"
     ):
         return RedirectResponse("/admin/responsables-eleves?erreur=eleve", status_code=303)
 
