@@ -22,7 +22,7 @@ from sqlmodel import Session, select
 from ..database import get_session
 from ..templating import templates
 from ..csrf import verifier_csrf
-from ..models import Abonnement, StatutAbonnement, RoleUtilisateur, Utilisateur
+from ..models import Abonnement, StatutAbonnement, Utilisateur
 from ..auth import utilisateur_courant
 from ..permissions import Permission, est_administrateur_global, has_permission
 
