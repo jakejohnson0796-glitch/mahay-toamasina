@@ -520,8 +520,6 @@ def telecharger_bulletin_famille(
     bulletin = session.get(BulletinScolaire, bulletin_id)
     if not bulletin:
         return RedirectResponse("/famille", status_code=303)
-    if utilisateur.role != RoleUtilisateur.RESPONSABLE or utilisateur.profil_souhaite != "responsable":
-        return RedirectResponse("/dashboard", status_code=303)
     if not responsable_autorise_bulletin(session, utilisateur, bulletin):
         return RedirectResponse("/famille", status_code=303)
 
