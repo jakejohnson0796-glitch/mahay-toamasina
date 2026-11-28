@@ -329,6 +329,10 @@ def test_telechargement_refuse_si_le_lien_familial_est_revoque_ou_pour_un_autre_
     db.commit()
     db.refresh(bulletin)
 
+    # Le rôle effectif approuvé prévaut sur l’ancien libellé de profil demandé.
+    parent.profil_souhaite = "eleve"
+    db.add(parent)
+    db.commit()
     assert responsable_autorise_bulletin(db, parent, bulletin) is True
     assert responsable_autorise_bulletin(db, autre_parent, bulletin) is False
 
