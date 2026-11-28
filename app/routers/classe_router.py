@@ -149,7 +149,7 @@ def _valider_cible_cours_scolaire(
     cycle_formulaire = (cycle_declare or "").strip().lower()
     if cycle_formulaire and cycle_formulaire != niveau.cycle:
         raise ValueError("niveau_scolaire_invalide")
-    if utilisateur.role != RoleUtilisateur.ADMIN and niveau.cycle not in cycles_autorises:
+    if not est_administrateur_global(utilisateur) and niveau.cycle not in cycles_autorises:
         raise ValueError("cycle_non_autorise")
 
     option = None
@@ -384,8 +384,8 @@ def liste_cours(request: Request, session: Session = Depends(get_session)):
     if utilisateur.role == RoleUtilisateur.PROFESSEUR and not _est_professeur(utilisateur):
         return RedirectResponse("/dashboard#verification", status_code=303)
 
-    if utilisateur.role in (RoleUtilisateur.PROFESSEUR, RoleUtilisateur.ADMIN):
-        if utilisateur.role == RoleUtilisateur.ADMIN:
+    if utilisateur.role == RoleUtilisateur.PROFESSEUR or est_administrateur_global(utilisateur):
+        if est_administrateur_global(utilisateur):
             cours_visibles = session.exec(select(Cours).order_by(Cours.date_creation.desc())).all()
         else:
             cours_visibles = session.exec(
