@@ -661,7 +661,7 @@ def page_statistiques_academiques(request: Request, session: Session = Depends(g
 @router.get("/admin/statistiques-academiques.csv")
 def exporter_statistiques_academiques(request: Request, session: Session = Depends(get_session)):
     utilisateur = utilisateur_courant(request, session)
-    if not utilisateur or utilisateur.role != RoleUtilisateur.ADMIN:
+    if not has_permission(utilisateur, Permission.PLATFORM_AUDIT_READ):
         return RedirectResponse("/", status_code=303)
     statistiques = _charger_statistiques_globales(session)
     sortie = io.StringIO()
