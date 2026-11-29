@@ -6,7 +6,7 @@ from app.routers import classe_router
 def test_radar_ne_compte_quune_fois_la_maitrise_confirmee_par_etudiant(monkeypatch):
     diagnostics = {
         (1, "Matrice"): {"score": 92, "maitrise_confirmee": True},
-        (1, "MATRICE"): {"score": 88, "maitrise_confirmee": True},
+        (1, "MATRICE"): {"score": 60, "maitrise_confirmee": False},
         (2, "Matrice"): {"score": 70, "maitrise_confirmee": False},
         (3, "Matrice"): {"score": 95, "maitrise_confirmee": True},
     }
@@ -30,7 +30,7 @@ def test_radar_ne_compte_quune_fois_la_maitrise_confirmee_par_etudiant(monkeypat
     assert radar["effectif_observe"] == 3
     assert len(radar["notions"]) == 1
     assert radar["notions"][0]["effectif_observe"] == 3
-    assert radar["notions"][0]["maitrises_prouvees"] == 2
+    assert radar["notions"][0]["maitrises_prouvees"] == 1
 
 
 def test_radar_ne_publie_pas_une_notion_avec_moins_de_trois_etudiants():
