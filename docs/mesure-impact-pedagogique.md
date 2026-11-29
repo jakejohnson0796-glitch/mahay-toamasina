@@ -11,7 +11,7 @@ MITARIDALA ne doit pas annoncer qu'il « améliore les résultats » sans mesure
 | Couverture du radar | apprenants ayant au moins une progression mesurée / inscrits au cours | `/classe/{id}/radar` | Indique si les données suffisent à représenter la classe ; ce n'est pas un taux de réussite |
 | Maîtrise diagnostiquée | apprenants distincts dont la maîtrise d'une notion est confirmée / apprenants observés sur cette notion | `ProgressionNotion.maitrise_confirmee` et `quiz_module.diagnostiquer_maitrise` | Mesure une preuve interne au parcours de quiz, pas une note officielle ni une preuve d'apprentissage transférable |
 | Part d'apprenants fragiles | apprenants observés dont le score de maîtrise est inférieur à 65 / apprenants observés | radar pédagogique | Sert à prioriser une reprise de cours ; le seuil est un signal de travail, pas une étiquette individuelle |
-| Taux de remise | rendus reçus / devoirs attendus selon le périmètre de rapport | suivi académique | Mesure l'activité de remise, pas la qualité du travail |
+| Volume de rendus | nombre de travaux remis dans le périmètre du cours | statistiques académiques | Mesure le volume reçu ; ce n'est pas un taux de remise rapporté aux devoirs attendus |
 | Couverture de correction | rendus avec note / rendus reçus | suivi académique | Mesure la charge de correction traitée |
 | Moyenne pondérée | agrégation des notes selon barème, coefficient et période du cours | suivi académique | Doit toujours être interprétée avec l'année scolaire et le barème du cours |
 
@@ -21,6 +21,7 @@ Le radar est réservé au responsable du cours et aux administrateurs. Une notio
 
 Les mesures suivantes ne doivent pas être présentées comme des résultats acquis tant qu'elles ne sont pas instrumentées et auditées :
 
+- **Taux de remise** : les statistiques exposent le nombre de rendus, mais le dénominateur des travaux réellement attendus par apprenant n'est pas encore calculé. Définir le périmètre (devoirs non archivés, date limite, inscription à la date concernée) avant de publier un taux.
 - **Progression dans le temps** : le score courant d'une notion n'est pas à lui seul une mesure de gain. Il faudra enregistrer des points de mesure datés et comparables, avec le même niveau de difficulté et des questions différentes.
 - **Usage hors connexion** : le pack local ne synchronise pas actuellement les résultats de lecture. Ne pas confondre le téléchargement d'un pack avec une utilisation effective du contenu.
 - **Qualité OCR** : le statut de validation d'une fiche documentaire n'est pas une mesure de précision OCR. Il faut comparer les sorties à des transcriptions de référence, séparément en français et en malagasy.
