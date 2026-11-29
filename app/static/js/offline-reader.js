@@ -241,9 +241,10 @@
     if (!Array.isArray(fiches) || !fiches.length) return;
     var section = el("section", "offline-section");
     section.appendChild(el("h2", "", t("revisionSheets")));
+    var languePack = langueCourante;
     fiches.forEach(function (fiche) {
       if (!fiche || typeof fiche !== "object") return;
-      appliquerLanguePage(fiche.langue || langueCourante);
+      appliquerLanguePage(fiche.langue || languePack);
       var card = el("article", "offline-revision-card");
       card.appendChild(el("h3", "", fiche.titre_seance || t("sessions")));
       addText(card, t("summary"), fiche.resume);
@@ -311,6 +312,7 @@
       addText(card, t("sourceLimits"), fiche.limites_sources);
       section.appendChild(card);
     });
+    appliquerLanguePage(languePack);
     content.appendChild(section);
   }
   function listBlock(label, items, type) {
@@ -320,7 +322,11 @@
     items.forEach(function (item) {
       var card = el("article", "offline-item");
       card.appendChild(el("h3", "", item.titre || "—"));
-      if (item.description) card.appendChild(el("p", "", item.description));
+      if (item.description) {
+        var description = el("p", "");
+        ajouterTexteAvecMath(description, item.description);
+        card.appendChild(description);
+      }
       var details = [];
       if (type === "seance") {
         if (item.statut) details.push(t("state") + " : " + item.statut.replace(/_/g, " "));
@@ -347,10 +353,16 @@
     content.appendChild(libraryLink());
     var intro = el("section", "offline-section");
     intro.appendChild(el("h2", "", t("intro")));
-    if (course.description) intro.appendChild(el("p", "", course.description));
+    if (course.description) {
+      var descriptionCours = el("p", "");
+      ajouterTexteAvecMath(descriptionCours, course.description);
+      intro.appendChild(descriptionCours);
+    }
     if (course.objectifs) {
       intro.appendChild(el("h3", "", t("objectives")));
-      intro.appendChild(el("p", "", course.objectifs));
+      var objectifsCours = el("p", "");
+      ajouterTexteAvecMath(objectifsCours, course.objectifs);
+      intro.appendChild(objectifsCours);
     }
     content.appendChild(intro);
     listBlock(t("sessions"), Array.isArray(pack.seances) ? pack.seances : [], "seance");
