@@ -744,6 +744,7 @@ def detail_cours(request: Request, cours_id: int, session: Session = Depends(get
             "cours": cours,
             "professeur": professeur,
             "seances": seances,
+            "langue_interface": langue,
             "nb_etudiants": nb_etudiants,
             "peut_gerer": peut_gerer,
             "devoirs": devoirs,
@@ -795,7 +796,30 @@ def exporter_pack_cours_hors_ligne(
         requete_devoirs.order_by(Devoir.date_creation.desc())
     ).all()
 
-    reponse = JSONResponse(construire_pack_hors_ligne(cours, seances, devoirs))
+    # Les fiches générées après les séances sont propres à chaque apprenant.
+    # Elles ne doivent jamais être incluses dans le pack d'un enseignant,
+    # d'un administrateur ou d'un autre étudiant.
+    fiches_revision = []
+    if not peut_gerer:
+        fiches_revision = session.exec(
+            select(FicheRevisionCours)
+            .where(
+                FicheRevisionCours.cours_id == cours_id,
+                FicheRevisionCours.utilisateur_id == utilisateur.id,
+                FicheRevisionCours.statut == StatutFicheRevisionCours.TERMINEE,
+            )
+            .order_by(FicheRevisionCours.date_generation.desc())
+        ).all()
+
+    reponse = JSONResponse(
+        construire_pack_hors_ligne(
+            cours,
+            seances,
+            devoirs,
+            fiches_revision,
+            langue=langue_depuis_requete(request),
+        )
+    )
     reponse.headers.update({
         "Cache-Control": "private, no-store",
         "Pragma": "no-cache",
@@ -856,19 +880,26 @@ def construire_radar_pedagogique(
         etudiants_observes.add(int(utilisateur_id))
         groupe = groupes.setdefault(
             cle,
-            {"notion": notion, "scores_par_etudiant": {}, "maitrises_prouvees": 0},
+            {"notion": notion, "scores_par_etudiant": {}},
         )
         # Garde une seule observation par étudiant pour la même notion.
         precedente = groupe["scores_par_etudiant"].get(int(utilisateur_id))
         score = int(diagnostic.get("score", 0))
-        if precedente is None or score < precedente:
-            groupe["scores_par_etudiant"][int(utilisateur_id)] = score
-        if diagnostic.get("maitrise_confirmee"):
-            groupe["maitrises_prouvees"] += 1
+        confirmee = bool(diagnostic.get("maitrise_confirmee"))
+        observation = (score, confirmee)
+        if (
+            precedente is None
+            or score < precedente[0]
+            or (score == precedente[0] and precedente[1] and not confirmee)
+        ):
+            # Le score et la maîtrise doivent provenir de la même observation.
+            # À variantes équivalentes, le résultat le plus prudent est retenu.
+            groupe["scores_par_etudiant"][int(utilisateur_id)] = observation
 
     notions = []
     for groupe in groupes.values():
-        scores = list(groupe["scores_par_etudiant"].values())
+        observations = list(groupe["scores_par_etudiant"].values())
+        scores = [score for score, _maitrise_confirmee in observations]
         observes = len(scores)
         if observes < SEUIL_CONFIDENTIALITE_RADAR:
             continue
@@ -915,7 +946,9 @@ def construire_radar_pedagogique(
             "score_moyen": score_moyen,
             "nb_fragiles": nb_fragiles,
             "part_fragile": part_fragile,
-            "maitrises_prouvees": min(observes, groupe["maitrises_prouvees"]),
+            "maitrises_prouvees": sum(
+                1 for _score, confirmee in observations if confirmee
+            ),
             "priorite": priorite,
             "niveau_priorite": niveau_priorite,
             "action": action,

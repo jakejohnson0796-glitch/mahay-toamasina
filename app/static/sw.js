@@ -1,7 +1,7 @@
 // MITARIDALA — service worker léger pour les réseaux instables.
 // Les pages et données utilisateur restent toujours dynamiques et ne sont
 // jamais mises en cache. Seuls les assets statiques sont mis en cache.
-const CACHE_NOM = "mahay-static-v4";
+const CACHE_NOM = "mahay-static-v5";
 const FICHIERS_STATIQUES = [
   "/static/manifest.json",
   "/static/style.css",
@@ -17,6 +17,9 @@ const FICHIERS_STATIQUES = [
   "/static/js/pwa.js",
   "/static/offline.html",
   "/static/offline.css",
+  "/static/vendor/katex/katex.min.css",
+  "/static/vendor/katex/katex.min.js",
+  "/static/vendor/katex/contrib/mhchem.min.js",
   "/static/js/offline-reader.js"
 ];
 

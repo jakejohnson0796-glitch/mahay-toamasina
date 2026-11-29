@@ -134,9 +134,13 @@
 (function packsCoursHorsLigne() {
   "use strict";
   var DB_NAME="mitaridala-offline", DB_VERSION=1, STORE="cours";
-  var LIMITE_OCTETS=2*1024*1024, DUREE_PACK_MS=7*24*60*60*1000;
+  var LIMITE_OCTETS=4*1024*1024, LIMITE_STOCKAGE_COMPTE=20*1024*1024, DUREE_PACK_MS=14*24*60*60*1000;
 
   function annoncer(carte,texte){var zone=carte.querySelector("[data-offline-status]");if(zone)zone.textContent=texte;}
+  function tailleUtf8(texte){
+    if(typeof TextEncoder!=="undefined")return new TextEncoder().encode(texte).byteLength;
+    return new Blob([texte]).size;
+  }
   function ouvrirBase(){
     return new Promise(function(resolve,reject){
       if(!("indexedDB" in window)){reject(new Error("Le stockage hors connexion n'est pas disponible."));return;}
@@ -167,14 +171,46 @@
       });
     });
   }
+  function lireTous(){
+    return ouvrirBase().then(function(db){
+      return new Promise(function(resolve,reject){
+        var tx=db.transaction(STORE,"readonly"),req=tx.objectStore(STORE).getAll();
+        req.onsuccess=function(){resolve(req.result||[]);};
+        req.onerror=function(){reject(req.error||new Error("Lecture des téléchargements impossible."));};
+        tx.oncomplete=function(){db.close();};
+        tx.onerror=function(){db.close();};
+      });
+    });
+  }
   function ecrire(pack){return operation("readwrite",function(store){return store.put(pack);});}
   function supprimer(cle){return operation("readwrite",function(store){return store.delete(cle);});}
   function supprimerTous(){return operation("readwrite",function(store){return store.clear();});}
+  function ecrireAvecQuota(pack,octets){
+    return lireTous().then(function(packs){
+      var maintenant=Date.now(),occupes=0,expires=[];
+      packs.forEach(function(existant){
+        if(!existant||existant.userId!==pack.userId||existant.cle===pack.cle)return;
+        var expiration=Date.parse(existant.expires_le||"");
+        if(!Number.isFinite(expiration)||expiration<=maintenant){expires.push(existant.cle);return;}
+        try{occupes+=tailleUtf8(JSON.stringify(existant));}catch(_){}
+      });
+      return Promise.all(expires.map(supprimer)).then(function(){
+        if(occupes+octets>LIMITE_STOCKAGE_COMPTE){
+          throw new Error("Stockage hors connexion presque plein. Supprime un ancien cours avant d'enregistrer celui-ci.");
+        }
+        return ecrire(pack);
+      });
+    });
+  }
 
   function initialiser(carte){
     var userId=(carte.dataset.userId||"").trim(), courseId=(carte.dataset.courseId||"").trim();
+    var langue=(carte.dataset.language||"fr").trim();
     var url=carte.dataset.exportUrl||"", cle=userId+":"+courseId;
-    try { localStorage.setItem("mitaridala:offline:last-user", userId); } catch (_) {}
+    try {
+      localStorage.setItem("mitaridala:offline:last-user", userId);
+      localStorage.setItem("mitaridala:offline:last-language", langue);
+    } catch (_) {}
     var save=carte.querySelector("[data-offline-save]"), del=carte.querySelector("[data-offline-delete]");
     var open=carte.querySelector("[data-offline-open]");
     if(!/^\d+$/.test(userId)||!/^\d+$/.test(courseId)||!save||!del||!open)return;
@@ -189,7 +225,7 @@
     }
     lire(cle).then(function(pack){
       var disponible=setPack(pack);
-      annoncer(carte,disponible?"Ce cours est enregistré sur cet appareil (expiration dans 7 jours).":(pack?"Ce pack a expiré. Télécharge-le à nouveau en étant connecté.":"Aucun pack hors connexion enregistré."));
+      annoncer(carte,disponible?"Ce cours et tes fiches personnelles sont enregistrés sur cet appareil (expiration dans 14 jours).":(pack?"Ce pack a expiré. Télécharge-le à nouveau en étant connecté.":"Aucun pack hors connexion enregistré."));
     }).catch(function(erreur){save.disabled=true;annoncer(carte,erreur.message||"Stockage local indisponible.");});
 
     save.addEventListener("click",function(){
@@ -205,12 +241,17 @@
           return response.json();
         })
         .then(function(data){
-          if(!data||data.schema_version!==1||!data.cours||String(data.cours.id)!==courseId)throw new Error("Le contenu reçu ne correspond pas à ce cours.");
-          var pack={cle:cle,userId:userId,courseId:courseId,enregistre_le:new Date().toISOString(),
+          if(!data||![1,2].includes(data.schema_version)||!data.cours||String(data.cours.id)!==courseId)throw new Error("Le contenu reçu ne correspond pas à ce cours.");
+          var pack={cle:cle,userId:userId,courseId:courseId,langue:data.langue||langue,enregistre_le:new Date().toISOString(),
             expires_le:new Date(Date.now()+DUREE_PACK_MS).toISOString(),
-            cours:data.cours,seances:data.seances||[],devoirs:data.devoirs||[],limites:data.limites||{}};
-          if(new TextEncoder().encode(JSON.stringify(pack)).byteLength>LIMITE_OCTETS)throw new Error("Ce pack dépasse la limite de 2 Mo.");
-          return ecrire(pack).then(function(){setPack(pack);annoncer(carte,"Cours enregistré. Tu peux maintenant l'ouvrir sans connexion.");});
+            cours:data.cours,seances:data.seances||[],devoirs:data.devoirs||[],
+            fiches_revision:Array.isArray(data.fiches_revision)?data.fiches_revision:[],limites:data.limites||{}};
+          var taillePack=tailleUtf8(JSON.stringify(pack));
+          if(taillePack>LIMITE_OCTETS)throw new Error("Ce pack dépasse la limite de 4 Mo. Télécharge un contenu plus court ou demande à l'enseignant de simplifier le pack.");
+          return ecrireAvecQuota(pack,taillePack).then(function(){
+            setPack(pack);
+            annoncer(carte,"Cours et fiches enregistrés. Disponible hors connexion pendant 14 jours.");
+          });
         })
         .catch(function(error){annoncer(carte,error&&error.message?error.message:"Téléchargement impossible.");})
         .finally(function(){save.disabled=false;});
@@ -228,7 +269,13 @@
     document.querySelectorAll('form[action="/deconnexion"]').forEach(function(form){
       form.addEventListener("submit",function(event){
         event.preventDefault();
-        supprimerTous().catch(function(){}).finally(function(){try { localStorage.removeItem("mitaridala:offline:last-user"); } catch (_) {} form.submit();});
+        supprimerTous().catch(function(){}).finally(function(){
+          try {
+            localStorage.removeItem("mitaridala:offline:last-user");
+            localStorage.removeItem("mitaridala:offline:last-language");
+          } catch (_) {}
+          form.submit();
+        });
       });
     });
   }
