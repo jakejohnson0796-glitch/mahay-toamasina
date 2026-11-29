@@ -132,3 +132,17 @@ def test_service_worker_cache_les_assets_du_rendu_math_local():
     assert '"/static/vendor/katex/katex.min.css"' in sw
     assert '"/static/vendor/katex/katex.min.js"' in sw
     assert '"/static/vendor/katex/contrib/mhchem.min.js"' in sw
+
+
+def test_hors_ligne_utilise_les_locales_fr_mg_en_avec_repli_webview():
+    lecteur = (ROOT / "app" / "static" / "js" / "offline-reader.js").read_text(encoding="utf-8")
+    assert 'langueCourante === "mg" ? "mg-MG"' in lecteur
+    assert 'new Intl.DateTimeFormat("fr-FR"' in lecteur
+    assert 'document.documentElement.lang = langueCourante' in lecteur
+
+
+def test_quota_hors_ligne_fonctionne_sans_text_encoder():
+    pwa = (ROOT / "app" / "static" / "js" / "pwa.js").read_text(encoding="utf-8")
+    assert 'if(typeof TextEncoder!=="undefined")' in pwa
+    assert 'return new Blob([texte]).size' in pwa
+    assert 'tailleUtf8(JSON.stringify(pack))' in pwa
