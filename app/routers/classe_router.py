@@ -880,7 +880,7 @@ def construire_radar_pedagogique(
         etudiants_observes.add(int(utilisateur_id))
         groupe = groupes.setdefault(
             cle,
-            {"notion": notion, "scores_par_etudiant": {}, "maitrises_prouvees": 0},
+            {"notion": notion, "scores_par_etudiant": {}, "maitrises_prouvees_par_etudiant": set()},
         )
         # Garde une seule observation par étudiant pour la même notion.
         precedente = groupe["scores_par_etudiant"].get(int(utilisateur_id))
@@ -888,7 +888,7 @@ def construire_radar_pedagogique(
         if precedente is None or score < precedente:
             groupe["scores_par_etudiant"][int(utilisateur_id)] = score
         if diagnostic.get("maitrise_confirmee"):
-            groupe["maitrises_prouvees"] += 1
+            groupe["maitrises_prouvees_par_etudiant"].add(int(utilisateur_id))
 
     notions = []
     for groupe in groupes.values():
@@ -939,7 +939,9 @@ def construire_radar_pedagogique(
             "score_moyen": score_moyen,
             "nb_fragiles": nb_fragiles,
             "part_fragile": part_fragile,
-            "maitrises_prouvees": min(observes, groupe["maitrises_prouvees"]),
+            "maitrises_prouvees": len(
+                groupe["maitrises_prouvees_par_etudiant"] & set(groupe["scores_par_etudiant"])
+            ),
             "priorite": priorite,
             "niveau_priorite": niveau_priorite,
             "action": action,
