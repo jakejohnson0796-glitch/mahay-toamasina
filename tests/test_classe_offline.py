@@ -251,7 +251,9 @@ def test_export_pack_ajoute_uniquement_les_fiches_de_lapprenant_connecte(monkeyp
     )
 
     assert response.status_code == 200
-    assert b"Resume prive" in response.body or b"RÃ©sumÃ© privÃ©" in response.body
+    import json
+    donnees = json.loads(response.body.decode("utf-8"))
+    assert donnees["fiches_revision"][0]["resume"] == "Résumé privé"
     assert any("ficherevisioncours" in str(req).lower() for req in session.requetes)
 
 
