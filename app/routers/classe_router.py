@@ -885,8 +885,13 @@ def construire_radar_pedagogique(
         # Garde une seule observation par étudiant pour la même notion.
         precedente = groupe["scores_par_etudiant"].get(int(utilisateur_id))
         score = int(diagnostic.get("score", 0))
-        observation = (score, bool(diagnostic.get("maitrise_confirmee")))
-        if precedente is None or score < precedente[0]:
+        confirmee = bool(diagnostic.get("maitrise_confirmee"))
+        observation = (score, confirmee)
+        if (
+            precedente is None
+            or score < precedente[0]
+            or (score == precedente[0] and precedente[1] and not confirmee)
+        ):
             # Le score et la maîtrise doivent provenir de la même observation.
             # À variantes équivalentes, le résultat le plus prudent est retenu.
             groupe["scores_par_etudiant"][int(utilisateur_id)] = observation
