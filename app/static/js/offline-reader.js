@@ -130,8 +130,13 @@
     if (!value) return "";
     var date = new Date(value);
     if (Number.isNaN(date.getTime())) return "";
-    var locale = langueCourante === "mg" ? "fr-FR" : (langueCourante === "en" ? "en-GB" : "fr-FR");
-    return new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(date);
+    var locale = langueCourante === "mg" ? "mg-MG" : (langueCourante === "en" ? "en-GB" : "fr-FR");
+    try {
+      return new Intl.DateTimeFormat(locale, {dateStyle: "medium", timeStyle: "short"}).format(date);
+    } catch (_) {
+      // Certains WebView mobiles n'embarquent pas encore les données ICU malagasy.
+      return new Intl.DateTimeFormat("fr-FR", {dateStyle: "medium", timeStyle: "short"}).format(date);
+    }
   }
   function libraryLink() {
     var link = el("a", "offline-library-link", t("backLibrary"));
