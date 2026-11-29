@@ -121,7 +121,7 @@ def test_lecteur_hors_ligne_affiche_fiches_revision_et_respecte_langue_pack():
     classe = (ROOT / "app" / "templates" / "classe_detail.html").read_text(encoding="utf-8")
 
     assert "renderRevisionSheets(pack.fiches_revision)" in lecteur
-    assert "appliquerLanguePage(fiche.langue || langueCourante)" in lecteur
+    assert "appliquerLanguePage(fiche.langue || languePack)" in lecteur
     assert 'data-language="{{ langue_interface }}"' in classe
     assert "katex.min.js" in page and "katex.min.css" in page
     assert "textContent" in lecteur
