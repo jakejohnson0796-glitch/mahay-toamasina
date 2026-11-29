@@ -14,7 +14,7 @@ def test_pack_hors_ligne_contient_uniquement_le_contenu_pedagogique_partage():
                              date_limite=datetime(2026, 11, 20, 12, 0), bareme=20,
                              coefficient=1.5, periode="Semestre 1", est_clos=False)
     pack = construire_pack_hors_ligne(cours, [seance], [devoir])
-    assert pack["schema_version"] == 1
+    assert pack["schema_version"] == 2
     assert pack["cours"]["id"] == 12
     assert pack["cours"]["objectifs"] == "Comprendre les matrices"
     assert pack["seances"][0]["statut"] == "terminee"
@@ -109,7 +109,7 @@ def test_export_pack_autorise_un_inscrit_et_ne_cache_pas_la_reponse(monkeypatch)
     assert response.status_code == 200
     assert response.headers["cache-control"] == "private, no-store"
     assert response.headers["vary"] == "Cookie"
-    assert b'"schema_version":1' in response.body
+    assert b'"schema_version":2' in response.body
 
 
 def test_pack_hors_ligne_inclut_uniquement_la_fiche_personnelle_simplifiee():
