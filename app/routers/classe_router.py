@@ -880,19 +880,21 @@ def construire_radar_pedagogique(
         etudiants_observes.add(int(utilisateur_id))
         groupe = groupes.setdefault(
             cle,
-            {"notion": notion, "scores_par_etudiant": {}, "maitrises_prouvees_par_etudiant": set()},
+            {"notion": notion, "scores_par_etudiant": {}},
         )
         # Garde une seule observation par étudiant pour la même notion.
         precedente = groupe["scores_par_etudiant"].get(int(utilisateur_id))
         score = int(diagnostic.get("score", 0))
-        if precedente is None or score < precedente:
-            groupe["scores_par_etudiant"][int(utilisateur_id)] = score
-        if diagnostic.get("maitrise_confirmee"):
-            groupe["maitrises_prouvees_par_etudiant"].add(int(utilisateur_id))
+        observation = (score, bool(diagnostic.get("maitrise_confirmee")))
+        if precedente is None or score < precedente[0]:
+            # Le score et la maîtrise doivent provenir de la même observation.
+            # À variantes équivalentes, le résultat le plus prudent est retenu.
+            groupe["scores_par_etudiant"][int(utilisateur_id)] = observation
 
     notions = []
     for groupe in groupes.values():
-        scores = list(groupe["scores_par_etudiant"].values())
+        observations = list(groupe["scores_par_etudiant"].values())
+        scores = [score for score, _maitrise_confirmee in observations]
         observes = len(scores)
         if observes < SEUIL_CONFIDENTIALITE_RADAR:
             continue
@@ -939,8 +941,8 @@ def construire_radar_pedagogique(
             "score_moyen": score_moyen,
             "nb_fragiles": nb_fragiles,
             "part_fragile": part_fragile,
-            "maitrises_prouvees": len(
-                groupe["maitrises_prouvees_par_etudiant"] & set(groupe["scores_par_etudiant"])
+            "maitrises_prouvees": sum(
+                1 for _score, confirmee in observations if confirmee
             ),
             "priorite": priorite,
             "niveau_priorite": niveau_priorite,
