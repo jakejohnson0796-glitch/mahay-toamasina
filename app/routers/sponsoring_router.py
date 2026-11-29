@@ -22,8 +22,9 @@ from sqlmodel import Session, select
 from ..database import get_session
 from ..templating import templates
 from ..csrf import verifier_csrf
-from ..models import Abonnement, StatutAbonnement, RoleUtilisateur, Utilisateur
+from ..models import Abonnement, StatutAbonnement, Utilisateur
 from ..auth import utilisateur_courant
+from ..permissions import Permission, est_administrateur_global, has_permission
 
 router = APIRouter()
 
@@ -59,11 +60,7 @@ def demander_contact(
 
     # La demande commerciale est réservée aux profils sponsor approuvés.
     # L'inscription au profil sponsor elle-même suit un parcours admin distinct.
-    if (
-        utilisateur.role != RoleUtilisateur.SPONSOR
-        or utilisateur.profil_souhaite != "sponsor"
-        or getattr(utilisateur, "statut_verification_sponsor", "non_concerne") != "approuve"
-    ):
+    if not has_permission(utilisateur, Permission.SPONSOR_PARTNERSHIP_REQUEST):
         return RedirectResponse("/sponsoring?profil_sponsor_requis=1", status_code=303)
 
     abonnement = Abonnement(
@@ -83,9 +80,7 @@ def demander_contact(
 
 def _admin_requis(request: Request, session: Session) -> Optional[Utilisateur]:
     utilisateur = utilisateur_courant(request, session)
-    if not utilisateur or utilisateur.role != RoleUtilisateur.ADMIN:
-        return None
-    return utilisateur
+    return utilisateur if est_administrateur_global(utilisateur) else None
 
 
 @router.get("/admin/sponsors")

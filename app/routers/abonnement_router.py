@@ -13,8 +13,9 @@ from sqlmodel import Session, select
 from ..database import get_session
 from ..templating import templates
 from ..csrf import verifier_csrf
-from ..models import RoleUtilisateur, StatutAbonnementEtudiant, AbonnementEtudiant, Utilisateur
+from ..models import StatutAbonnementEtudiant, AbonnementEtudiant, Utilisateur
 from ..auth import utilisateur_courant
+from ..permissions import est_administrateur_global
 from ..storage import sauvegarder_fichier, obtenir_url_telechargement, stockage_distant_actif
 from .. import subscription
 
@@ -30,7 +31,7 @@ def page_abonnement(request: Request, session: Session = Depends(get_session)):
     utilisateur = utilisateur_courant(request, session)
     if not utilisateur:
         return RedirectResponse("/connexion", status_code=303)
-    if utilisateur.role == RoleUtilisateur.ADMIN:
+    if est_administrateur_global(utilisateur):
         return RedirectResponse("/admin", status_code=303)
 
     abonnement = subscription.obtenir_abonnement(session, utilisateur.id)
@@ -67,7 +68,7 @@ def soumettre_demande(
     utilisateur = utilisateur_courant(request, session)
     if not utilisateur:
         return RedirectResponse("/connexion", status_code=303)
-    if utilisateur.role == RoleUtilisateur.ADMIN:
+    if est_administrateur_global(utilisateur):
         return RedirectResponse("/admin", status_code=303)
 
     abonnement = subscription.obtenir_abonnement(session, utilisateur.id)
@@ -96,11 +97,9 @@ def soumettre_demande(
 # Cote admin
 # ---------------------------------------------------------------------
 
-def _admin_requis(request: Request, session: Session):
+def _admin_requis(request: Request, session: Session) -> Optional[Utilisateur]:
     utilisateur = utilisateur_courant(request, session)
-    if not utilisateur or utilisateur.role != RoleUtilisateur.ADMIN:
-        return None
-    return utilisateur
+    return utilisateur if est_administrateur_global(utilisateur) else None
 
 
 @router.get("/admin/abonnements")
