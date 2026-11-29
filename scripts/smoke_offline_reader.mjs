@@ -5,13 +5,13 @@ import { JSDOM } from "jsdom";
 const code = await readFile(new URL("../app/static/js/offline-reader.js", import.meta.url), "utf8");
 
 function html() {
-  return \`<!doctype html><html lang="fr"><head><title>Offline</title></head><body>
+  return `<!doctype html><html lang="fr"><head><title>Offline</title></head><body>
     <header><span class="offline-status"><span aria-hidden="true">●</span> Lecture hors connexion</span></header>
     <p class="offline-kicker">Mon espace</p>
     <h1 id="offline-title"></h1><p id="offline-meta"></p>
     <p id="offline-status" role="status"></p><div id="offline-content"></div>
     <footer class="offline-footer"><p>Footer FR</p><a href="/static/offline.html">Bibliothèque</a></footer>
-  </body></html>\`;
+  </body></html>`;
 }
 
 function ouvrir(pack) {
