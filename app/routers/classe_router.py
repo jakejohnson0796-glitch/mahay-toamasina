@@ -744,6 +744,7 @@ def detail_cours(request: Request, cours_id: int, session: Session = Depends(get
             "cours": cours,
             "professeur": professeur,
             "seances": seances,
+            "langue_interface": langue,
             "nb_etudiants": nb_etudiants,
             "peut_gerer": peut_gerer,
             "devoirs": devoirs,
