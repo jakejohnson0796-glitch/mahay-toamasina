@@ -33,7 +33,12 @@ def test_radar_ne_compte_quune_fois_la_maitrise_confirmee_par_etudiant(monkeypat
     assert radar["notions"][0]["maitrises_prouvees"] == 1
 
 
-def test_radar_ne_publie_pas_une_notion_avec_moins_de_trois_etudiants():
+def test_radar_ne_publie_pas_une_notion_avec_moins_de_trois_etudiants(monkeypatch):
+    monkeypatch.setattr(
+        classe_router.quiz_module,
+        "diagnostiquer_maitrise",
+        lambda _progression: {"score": 40, "maitrise_confirmee": False},
+    )
     progressions = [
         SimpleNamespace(utilisateur_id=1, notion="Matrice"),
         SimpleNamespace(utilisateur_id=2, notion="Matrice"),
