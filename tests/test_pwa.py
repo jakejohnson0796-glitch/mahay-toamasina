@@ -106,12 +106,13 @@ def test_la_bibliotheque_hors_ligne_liste_les_packs_du_dernier_compte():
     assert "mitaridala:offline:last-user" in pwa
     assert "mitaridala:offline:last-language" in pwa
     assert "readAllPacks()" in lecteur
-    assert "Mes cours téléchargés" in lecteur
+    assert "Mes cours hors connexion" in lecteur
 
 
 def test_la_deconnexion_efface_aussi_le_dernier_compte_hors_ligne():
     pwa = (ROOT / "app" / "static" / "js" / "pwa.js").read_text(encoding="utf-8")
     assert 'localStorage.removeItem("mitaridala:offline:last-user")' in pwa
+    assert 'localStorage.removeItem("mitaridala:offline:last-language")' in pwa
 
 
 def test_lecteur_hors_ligne_affiche_fiches_revision_et_respecte_langue_pack():
