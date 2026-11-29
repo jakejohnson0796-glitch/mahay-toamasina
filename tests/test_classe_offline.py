@@ -33,7 +33,7 @@ def test_pack_hors_ligne_limite_seances_et_devoirs():
     pack = construire_pack_hors_ligne(cours, [seance]*105, [devoir]*107)
     assert len(pack["seances"]) == 100
     assert len(pack["devoirs"]) == 100
-    assert pack["limites"] == {"seances_tronquees": True, "devoirs_tronques": True}
+    assert pack["limites"] == {"seances_tronquees": True, "devoirs_tronques": True, "fiches_tronquees": False}
 
 
 def test_pack_hors_ligne_n_expose_aucune_note_presence_ou_information_de_compte():
