@@ -32,7 +32,10 @@
       none: "Aucun cours enregistré. Connecte-toi, ouvre un cours et choisis « Enregistrer pour le hors connexion ».",
       noAccount: "Aucun compte récent n'est disponible sur cet appareil. Reconnecte-toi, puis enregistre tes cours.",
       someMissing: " Certains éléments anciens ne sont pas inclus.", revisionCount: " fiche(s) de révision personnelle incluse(s).",
-      appName: "MITARIDALA · Lecture hors connexion"
+      appName: "Cours hors connexion — MITARIDALA", offlineLabel: "Lecture hors connexion",
+       kicker: "Mon espace d'apprentissage",
+       footerNote: "Ce contenu est une copie locale en lecture seule. Les séances en direct, notes, présences, quiz notés et dépôts de devoirs nécessitent une connexion.",
+       footerLibrary: "Bibliothèque de cours hors connexion"
     },
     mg: {
       library: "Ny lesoko tsy mila Internet", libraryReadOnly: "Tahiry eto amin'ity fitaovana ity · vakiana ihany",
@@ -57,7 +60,10 @@
       none: "Tsy misy lesona voatahiry. Midira, sokafy ny lesona iray ary safidio ny hoe « Tehirizo tsy mila Internet ».",
       noAccount: "Tsy misy kaonty nampiasaina farany amin'ity fitaovana ity. Midira ary tehirizo ny lesonao.",
       someMissing: " Misy zavatra taloha tsy tafiditra.", revisionCount: " taratasy famerenana manokana tafiditra.",
-      appName: "MITARIDALA · Famakiana tsy mila Internet"
+      appName: "Lesona tsy mila Internet — MITARIDALA", offlineLabel: "Famakiana tsy mila Internet",
+       kicker: "Toerana fianarako",
+       footerNote: "Dika voatahiry eto amin'ny fitaovana ity ary vakiana ihany. Mila Internet ny fampianarana mivantana, naoty, fanatrehana, fanadinana misy naoty ary fandefasana asa.",
+       footerLibrary: "Tahiry lesona tsy mila Internet"
     },
     en: {
       library: "My offline courses", libraryReadOnly: "Local library · read only",
@@ -82,7 +88,10 @@
       none: "No course saved. Sign in, open a course, then choose “Save for offline use”.",
       noAccount: "No recent account is available on this device. Sign in and save your courses again.",
       someMissing: " Some older items are not included.", revisionCount: " personal revision sheet(s) included.",
-      appName: "MITARIDALA · Offline reading"
+      appName: "Offline courses — MITARIDALA", offlineLabel: "Offline reading",
+       kicker: "My learning space",
+       footerNote: "This is a read-only local copy. Live sessions, grades, attendance, graded quizzes and assignment submissions require a connection.",
+       footerLibrary: "Offline course library"
     }
   };
 
@@ -92,6 +101,24 @@
   }
   function t(cle) {
     return TEXTES[langueCourante][cle] || TEXTES.fr[cle] || cle;
+  }
+  function appliquerLanguePage(langue) {
+    langueCourante = normaliserLangue(langue);
+    document.documentElement.lang = langueCourante;
+    document.title = t("appName");
+    var etiquette = document.querySelector(".offline-status");
+    var kicker = document.querySelector(".offline-kicker");
+    var piedTexte = document.querySelector(".offline-footer p");
+    var piedLien = document.querySelector(".offline-footer a");
+    if (etiquette) {
+      var point = etiquette.querySelector("[aria-hidden='true']");
+      etiquette.textContent = "";
+      if (point) etiquette.appendChild(point);
+      etiquette.appendChild(document.createTextNode(" " + t("offlineLabel")));
+    }
+    if (kicker) kicker.textContent = t("kicker");
+    if (piedTexte) piedTexte.textContent = t("footerNote");
+    if (piedLien) piedLien.textContent = t("footerLibrary");
   }
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -157,11 +184,43 @@
       });
     });
   }
+  function ajouterTexteAvecMath(node, valeur) {
+    var texte = String(valeur || "");
+    var expression = /\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$\$([\s\S]+?)\$\$|\$([^$\n]+)\$/g;
+    var dernier = 0, correspondance;
+    if (!window.katex || typeof window.katex.render !== "function") {
+      node.appendChild(document.createTextNode(texte));
+      return;
+    }
+    while ((correspondance = expression.exec(texte)) !== null) {
+      if (correspondance.index > dernier) {
+        node.appendChild(document.createTextNode(texte.slice(dernier, correspondance.index)));
+      }
+      var formule = correspondance[1] || correspondance[2] || correspondance[3] || correspondance[4] || "";
+      var affichage = Boolean(correspondance[1] || correspondance[3]);
+      var rendu = el(affichage ? "div" : "span", affichage ? "offline-math-display" : "offline-math-inline");
+      try {
+        window.katex.render(formule, rendu, {
+          displayMode: affichage,
+          throwOnError: false,
+          strict: "ignore",
+          trust: false
+        });
+      } catch (_) {
+        rendu.textContent = correspondance[0];
+      }
+      node.appendChild(rendu);
+      dernier = expression.lastIndex;
+    }
+    if (dernier < texte.length) node.appendChild(document.createTextNode(texte.slice(dernier)));
+  }
   function addText(container, label, value) {
     if (!value) return;
     var block = el("div", "offline-item");
     if (label) block.appendChild(el("h3", "", label));
-    block.appendChild(el("p", "", value));
+    var paragraph = el("p", "");
+    ajouterTexteAvecMath(paragraph, value);
+    block.appendChild(paragraph);
     container.appendChild(block);
   }
   function addList(container, label, items, formatter) {
@@ -184,6 +243,7 @@
     section.appendChild(el("h2", "", t("revisionSheets")));
     fiches.forEach(function (fiche) {
       if (!fiche || typeof fiche !== "object") return;
+      appliquerLanguePage(fiche.langue || langueCourante);
       var card = el("article", "offline-revision-card");
       card.appendChild(el("h3", "", fiche.titre_seance || t("sessions")));
       addText(card, t("summary"), fiche.resume);
@@ -278,7 +338,7 @@
     content.appendChild(section);
   }
   function renderCourse(pack) {
-    langueCourante = normaliserLangue(pack.langue);
+    appliquerLanguePage(pack.langue);
     var course = pack.cours || {};
     title.textContent = course.nom || t("library");
     meta.textContent = [course.matiere, course.niveau].filter(Boolean).join(" · ");
@@ -303,7 +363,7 @@
     }
   }
   function renderLibrary(userId, langue) {
-    langueCourante = normaliserLangue(langue);
+    appliquerLanguePage(langue);
     title.textContent = t("library");
     meta.textContent = t("libraryReadOnly");
     content.replaceChildren();
@@ -342,7 +402,7 @@
   if (userId && courseId && /^\d+$/.test(userId) && /^\d+$/.test(courseId)) {
     readPack(userId + ":" + courseId).then(function (pack) {
       if (!pack || pack.userId !== userId || String(pack.courseId) !== courseId || !pack.cours) {
-        langueCourante = normaliserLangue(pack && pack.langue);
+        appliquerLanguePage(pack && pack.langue);
         title.textContent = t("courseMissing");
         status.textContent = t("courseMissingText");
         content.appendChild(libraryLink());
@@ -351,7 +411,7 @@
       var expiry = Date.parse(pack.expires_le || "");
       if (!Number.isFinite(expiry) || expiry <= Date.now()) {
         deletePack(userId + ":" + courseId).catch(function () {});
-        langueCourante = normaliserLangue(pack.langue);
+        appliquerLanguePage(pack.langue);
         title.textContent = t("expired");
         status.textContent = t("expiredText");
         content.appendChild(libraryLink());
@@ -368,7 +428,7 @@
       lastUser = localStorage.getItem("mitaridala:offline:last-user") || "";
       lastLanguage = localStorage.getItem("mitaridala:offline:last-language") || "fr";
     } catch (_) {}
-    langueCourante = normaliserLangue(lastLanguage);
+    appliquerLanguePage(lastLanguage);
     if (!/^\d+$/.test(lastUser)) {
       title.textContent = t("library");
       meta.textContent = t("libraryReadOnly");
