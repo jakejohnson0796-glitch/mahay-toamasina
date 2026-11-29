@@ -137,6 +137,10 @@
   var LIMITE_OCTETS=4*1024*1024, LIMITE_STOCKAGE_COMPTE=20*1024*1024, DUREE_PACK_MS=14*24*60*60*1000;
 
   function annoncer(carte,texte){var zone=carte.querySelector("[data-offline-status]");if(zone)zone.textContent=texte;}
+  function tailleUtf8(texte){
+    if(typeof TextEncoder!=="undefined")return new TextEncoder().encode(texte).byteLength;
+    return new Blob([texte]).size;
+  }
   function ouvrirBase(){
     return new Promise(function(resolve,reject){
       if(!("indexedDB" in window)){reject(new Error("Le stockage hors connexion n'est pas disponible."));return;}
@@ -188,7 +192,7 @@
         if(!existant||existant.userId!==pack.userId||existant.cle===pack.cle)return;
         var expiration=Date.parse(existant.expires_le||"");
         if(!Number.isFinite(expiration)||expiration<=maintenant){expires.push(existant.cle);return;}
-        try{occupes+=new TextEncoder().encode(JSON.stringify(existant)).byteLength;}catch(_){}
+        try{occupes+=tailleUtf8(JSON.stringify(existant));}catch(_){}
       });
       return Promise.all(expires.map(supprimer)).then(function(){
         if(occupes+octets>LIMITE_STOCKAGE_COMPTE){
@@ -242,7 +246,7 @@
             expires_le:new Date(Date.now()+DUREE_PACK_MS).toISOString(),
             cours:data.cours,seances:data.seances||[],devoirs:data.devoirs||[],
             fiches_revision:Array.isArray(data.fiches_revision)?data.fiches_revision:[],limites:data.limites||{}};
-          var taillePack=new TextEncoder().encode(JSON.stringify(pack)).byteLength;
+          var taillePack=tailleUtf8(JSON.stringify(pack));
           if(taillePack>LIMITE_OCTETS)throw new Error("Ce pack dépasse la limite de 4 Mo. Télécharge un contenu plus court ou demande à l'enseignant de simplifier le pack.");
           return ecrireAvecQuota(pack,taillePack).then(function(){
             setPack(pack);
