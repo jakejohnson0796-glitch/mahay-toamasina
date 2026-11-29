@@ -6,7 +6,7 @@ from app.routers import classe_router
 def test_radar_ne_compte_quune_fois_la_maitrise_confirmee_par_etudiant(monkeypatch):
     diagnostics = {
         (1, "Matrice"): {"score": 92, "maitrise_confirmee": True},
-        (1, "Matrice bis"): {"score": 88, "maitrise_confirmee": True},
+        (1, "MATRICE"): {"score": 88, "maitrise_confirmee": True},
         (2, "Matrice"): {"score": 70, "maitrise_confirmee": False},
         (3, "Matrice"): {"score": 95, "maitrise_confirmee": True},
     }
@@ -20,7 +20,7 @@ def test_radar_ne_compte_quune_fois_la_maitrise_confirmee_par_etudiant(monkeypat
     )
     progressions = [
         SimpleNamespace(utilisateur_id=1, notion="Matrice"),
-        SimpleNamespace(utilisateur_id=1, notion="Matrice bis"),
+        SimpleNamespace(utilisateur_id=1, notion="MATRICE"),
         SimpleNamespace(utilisateur_id=2, notion="Matrice"),
         SimpleNamespace(utilisateur_id=3, notion="Matrice"),
     ]
