@@ -795,7 +795,30 @@ def exporter_pack_cours_hors_ligne(
         requete_devoirs.order_by(Devoir.date_creation.desc())
     ).all()
 
-    reponse = JSONResponse(construire_pack_hors_ligne(cours, seances, devoirs))
+    # Les fiches générées après les séances sont propres à chaque apprenant.
+    # Elles ne doivent jamais être incluses dans le pack d'un enseignant,
+    # d'un administrateur ou d'un autre étudiant.
+    fiches_revision = []
+    if not peut_gerer:
+        fiches_revision = session.exec(
+            select(FicheRevisionCours)
+            .where(
+                FicheRevisionCours.cours_id == cours_id,
+                FicheRevisionCours.utilisateur_id == utilisateur.id,
+                FicheRevisionCours.statut == StatutFicheRevisionCours.TERMINEE,
+            )
+            .order_by(FicheRevisionCours.date_generation.desc())
+        ).all()
+
+    reponse = JSONResponse(
+        construire_pack_hors_ligne(
+            cours,
+            seances,
+            devoirs,
+            fiches_revision,
+            langue=langue_depuis_requete(request),
+        )
+    )
     reponse.headers.update({
         "Cache-Control": "private, no-store",
         "Pragma": "no-cache",
