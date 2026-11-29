@@ -17,3 +17,14 @@ h1{margin:0;color:#122b4b;font-size:clamp(1.8rem,5vw,2.7rem);line-height:1.12}.o
 .offline-footer{margin-top:28px;padding:18px 0;border-top:1px solid #dbe3ed;color:#61748a;font-size:.88rem;line-height:1.55}
 .offline-footer a{color:#174e83;font-weight:700}
 @media(max-width:560px){.offline-shell{width:calc(100% - 24px);padding-top:18px}.offline-header{align-items:flex-start;flex-direction:column}.offline-section{padding:16px}}
+
+.offline-revision-card{padding:18px 0;border-top:1px solid #dce5ef}
+.offline-revision-card:first-of-type{border-top:0}
+.offline-revision-card h3{margin:4px 0 16px;color:#153c64;font-size:1.12rem}
+.offline-revision-group{margin-top:18px}
+.offline-revision-group>h4{margin:0 0 8px;color:#244e76;font-size:1rem}
+.offline-revision-card .offline-item{padding:12px 0}
+.offline-list{padding-left:1.3rem;margin:6px 0;color:#415873;line-height:1.65}
+.offline-revision-card .katex-display{overflow-x:auto;overflow-y:hidden;padding:4px 0}
+.offline-revision-card .katex{font-size:1.02em}
+@media(max-width:560px){.offline-revision-card{padding:14px 0}.offline-revision-card .katex{font-size:.96em}}
