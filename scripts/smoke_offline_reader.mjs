@@ -56,6 +56,13 @@ function ouvrir(pack) {
   };
 
   const formules = [];
+  const localesDate = [];
+  const IntlDateTimeFormat = dom.window.Intl.DateTimeFormat;
+  dom.window.Intl.DateTimeFormat = function (locale, options) {
+    localesDate.push(locale);
+    if (locale === "mg-MG") throw new RangeError("ICU malagasy non disponible dans ce WebView");
+    return new IntlDateTimeFormat(locale, options);
+  };
   dom.window.katex = {
     render(formula, element, options) {
       formules.push({ formula, displayMode: options.displayMode, trust: options.trust });
@@ -63,7 +70,7 @@ function ouvrir(pack) {
     }
   };
   dom.window.eval(code);
-  return { dom, formules };
+  return { dom, formules, localesDate };
 }
 
 const pack = {
@@ -94,7 +101,7 @@ const pack = {
   limites: {}
 };
 
-const { dom, formules } = ouvrir(pack);
+const { dom, formules, localesDate } = ouvrir(pack);
 await new Promise(resolve => dom.window.setTimeout(resolve, 40));
 
 assert.equal(dom.window.document.documentElement.lang, "mg");
@@ -109,5 +116,7 @@ assert.match(dom.window.document.getElementById("offline-content").textContent, 
 assert.ok(formules.some(x => x.formula === "A^2 = A \\times A"));
 assert.ok(formules.some(x => x.formula === "2 \\times 2"));
 assert.ok(formules.every(x => x.trust === false));
+assert.ok(localesDate.includes("mg-MG"), "le lecteur doit d'abord essayer la locale malagasy");
+assert.ok(localesDate.includes("fr-FR"), "le WebView doit disposer d'un formatage de secours");
 
 console.log("Offline revision reader smoke passed.");
