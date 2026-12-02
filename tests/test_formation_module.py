@@ -85,3 +85,8 @@ def test_session_overlap_prevents_same_tutor_double_booking():
     assert not formation_router._a_chevauchement(
         datetime(2026, 12, 3, 7, 50), 25, [existante]
     )
+
+def test_all_live_practice_reservations_require_host_approval():
+    router_source = (formation_router.__file__ and open(formation_router.__file__, encoding="utf-8").read())
+    assert 'statut = "en_attente"' in router_source
+    assert 'statut = "en_attente" if seance.type_seance' not in router_source

@@ -614,7 +614,9 @@ def reserver_seance_formation(
     if places_reservees >= seance.capacite:
         return RedirectResponse("/formation?erreur=seance_complete", status_code=303)
 
-    statut = "en_attente" if seance.type_seance == "individuel" else "confirme"
+    # Toutes les demandes, y compris les conversations de groupe, attendent
+    # l'approbation explicite de l'hôte avant l'accès à la salle LiveKit.
+    statut = "en_attente"
     if existant:
         existant.statut = statut
         existant.date_creation = datetime.utcnow()
