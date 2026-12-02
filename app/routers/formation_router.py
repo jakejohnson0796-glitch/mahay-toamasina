@@ -114,6 +114,11 @@ def _a_chevauchement(debut: datetime, duree_minutes: int, existantes) -> bool:
     )
 
 
+def _statut_reservation_initial() -> str:
+    """Aucune salle ne s'ouvre sans l'accord explicite du formateur."""
+    return "en_attente"
+
+
 def _date_affichage(valeur: datetime) -> str:
     """Formate les dates persistées en UTC pour les afficher à Madagascar."""
     utc = valeur.replace(tzinfo=timezone.utc) if valeur.tzinfo is None else valeur
