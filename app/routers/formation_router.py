@@ -299,6 +299,16 @@ def detail_cours_formation(
                 FormationInscription.statut == "active",
             )
         ).first() is not None
+    peut_consulter_contenu = bool(inscrit or _peut_gerer_cours(cours, utilisateur))
+    lecons_terminees = set()
+    if inscrit and utilisateur:
+        lecons_terminees = set(
+            session.exec(
+                select(FormationProgressionLecon.lecon_id).where(
+                    FormationProgressionLecon.utilisateur_id == utilisateur.id
+                )
+            ).all()
+        )
 
     seances = session.exec(
         select(FormationSeance)
@@ -319,6 +329,8 @@ def detail_cours_formation(
             "createur_nom": _nom_public(createur.nom if createur else ""),
             "modules_avec_lecons": modules_avec_lecons,
             "inscrit": inscrit,
+            "peut_consulter_contenu": peut_consulter_contenu,
+            "lecons_terminees": lecons_terminees,
             "peut_gerer": _peut_gerer_cours(cours, utilisateur),
             "seances": seances,
             "date_affichage": _date_affichage,
@@ -534,6 +546,16 @@ def reserver_seance_formation(
         return RedirectResponse("/formation?erreur=seance_indisponible", status_code=303)
     if seance.tuteur_id == utilisateur.id:
         return RedirectResponse("/formation?erreur=reservation_impossible", status_code=303)
+    if seance.cours_id:
+        inscription_cours = session.exec(
+            select(FormationInscription).where(
+                FormationInscription.cours_id == seance.cours_id,
+                FormationInscription.utilisateur_id == utilisateur.id,
+                FormationInscription.statut == "active",
+            )
+        ).first()
+        if not inscription_cours:
+            return RedirectResponse("/formation?erreur=inscription_requise", status_code=303)
 
     existant = session.exec(
         select(FormationParticipant).where(

@@ -39,9 +39,14 @@
           {% for lecon in bloc.lecons %}
           <article class="formation-lesson" id="lecon-{{ lecon.id }}">
             <div><span class="formation-lesson-type">{{ {"cours":"Leçon","exercice":"Exercice","conversation":"Conversation"}[lecon.type_activite] }}</span><h4>{{ lecon.titre }}</h4><p>{{ lecon.duree_minutes }} min</p></div>
+            {% if peut_consulter_contenu %}
             <details><summary>Ouvrir le contenu</summary><div class="formation-lesson-content">{{ lecon.contenu }}</div></details>
             {% if inscrit %}
-            <form method="post" action="/formation/lecons/{{ lecon.id }}/terminer"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-small" type="submit">Marquer comme terminée</button></form>
+              {% if lecon.id in lecons_terminees %}<span class="formation-enrolled">Terminée</span>
+              {% else %}<form method="post" action="/formation/lecons/{{ lecon.id }}/terminer"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-small" type="submit">Marquer comme terminée</button></form>{% endif %}
+            {% endif %}
+            {% else %}
+            <span class="formation-muted">Inscris-toi pour accéder à cette leçon.</span>
             {% endif %}
           </article>
           {% endfor %}
@@ -84,7 +89,9 @@
         <h3>{{ seance.titre }}</h3><p>{{ date_affichage(seance.debut_le) }} · {{ seance.duree_minutes }} min</p>
         {% if seance.description %}<p>{{ seance.description }}</p>{% endif %}
         {% if utilisateur and utilisateur.role.value == "etudiant" %}
-        <form method="post" action="/formation/seances/{{ seance.id }}/reserver"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-primary" type="submit">Demander une place</button></form>
+          {% if not seance.cours_id or inscrit %}
+          <form method="post" action="/formation/seances/{{ seance.id }}/reserver"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-primary" type="submit">Demander une place</button></form>
+          {% else %}<span class="formation-muted">Inscris-toi au parcours pour réserver</span>{% endif %}
         {% else %}<span class="formation-muted">Connexion élève requise pour réserver</span>{% endif %}
       </article>
       {% endfor %}
