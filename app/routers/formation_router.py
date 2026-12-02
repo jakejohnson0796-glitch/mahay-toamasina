@@ -119,6 +119,24 @@ def _statut_reservation_initial() -> str:
     return "en_attente"
 
 
+def _charger_seance_verrouillee(session: Session, seance_id: int):
+    """Verrouille une séance pendant les réservations et validations concurrentes."""
+    return session.exec(
+        select(FormationSeance)
+        .where(FormationSeance.id == seance_id)
+        .with_for_update()
+    ).first()
+
+
+def _verrouiller_formateur(session: Session, formateur_id: int) -> None:
+    """Sérialise la création des créneaux d'un même formateur dans PostgreSQL."""
+    session.exec(
+        select(Utilisateur)
+        .where(Utilisateur.id == formateur_id)
+        .with_for_update()
+    ).one()
+
+
 def _date_affichage(valeur: datetime) -> str:
     """Formate les dates persistées en UTC pour les afficher à Madagascar."""
     utc = valeur.replace(tzinfo=timezone.utc) if valeur.tzinfo is None else valeur
@@ -546,6 +564,10 @@ def creer_seance_formation(
 
     duree_minutes = min(180, max(15, int(duree_minutes)))
     capacite = 1 if type_seance == "individuel" else min(12, max(2, int(capacite)))
+
+    # Deux créations simultanées par le même formateur ne doivent pas passer
+    # le contrôle de chevauchement sur le même état initial.
+    _verrouiller_formateur(session, utilisateur.id)
     existantes = session.exec(
         select(FormationSeance).where(
             FormationSeance.tuteur_id == utilisateur.id,
@@ -585,7 +607,7 @@ def reserver_seance_formation(
         return RedirectResponse("/connexion", status_code=303)
     if not _est_apprenant(utilisateur):
         return RedirectResponse("/formation", status_code=303)
-    seance = session.get(FormationSeance, seance_id)
+    seance = _charger_seance_verrouillee(session, seance_id)
     if not seance or seance.statut != "ouverte" or seance.debut_le <= datetime.utcnow():
         return RedirectResponse("/formation?erreur=seance_indisponible", status_code=303)
     if seance.tuteur_id == utilisateur.id:
@@ -650,7 +672,7 @@ def traiter_reservation_formation(
     _csrf: None = Depends(verifier_csrf),
 ):
     utilisateur = utilisateur_courant(request, session)
-    seance = session.get(FormationSeance, seance_id)
+    seance = _charger_seance_verrouillee(session, seance_id)
     participant = session.get(FormationParticipant, participant_id)
     if not seance or not participant or participant.seance_id != seance.id:
         return RedirectResponse("/formation/gestion", status_code=303)
