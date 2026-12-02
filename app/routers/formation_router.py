@@ -161,6 +161,17 @@ def accueil_formation(
             ).all()
         )
 
+    seances_ouvertes = session.exec(
+        select(FormationSeance)
+        .where(
+            FormationSeance.cours_id.is_(None),
+            FormationSeance.statut == "ouverte",
+            FormationSeance.debut_le >= datetime.utcnow(),
+        )
+        .order_by(FormationSeance.debut_le)
+        .limit(30)
+    ).all()
+
     return templates.TemplateResponse(
         request,
         "formation.html",
@@ -168,6 +179,8 @@ def accueil_formation(
             "utilisateur": utilisateur,
             "cours": cours,
             "inscriptions": inscriptions,
+            "seances_ouvertes": seances_ouvertes,
+            "date_affichage": _date_affichage,
             "categorie": categorie if categorie in _CATEGORIES else "",
             "recherche": recherche,
             "est_formateur": _est_formateur(utilisateur),
