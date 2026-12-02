@@ -1,0 +1,123 @@
+from datetime import datetime
+
+from types import SimpleNamespace
+
+from app.models import RoleUtilisateur
+from app.models_formation import (
+    FormationCours,
+    FormationLecon,
+    FormationModule,
+    FormationParticipant,
+    FormationSeance,
+)
+from app.routers import formation_router
+
+
+def test_centre_formation_uses_separate_tables_from_virtual_classrooms():
+    assert FormationCours.__tablename__ == "formation_cours"
+    assert FormationModule.__tablename__ == "formation_module"
+    assert FormationLecon.__tablename__ == "formation_lecon"
+    assert FormationSeance.__tablename__ == "formation_seance"
+    assert FormationParticipant.__tablename__ == "formation_participant"
+    assert FormationCours.__tablename__ != "cours"
+    assert FormationSeance.__tablename__ != "seance"
+
+
+def test_only_an_active_student_can_be_a_learner():
+    eleve = SimpleNamespace(role=RoleUtilisateur.ETUDIANT, banni=False)
+    professeur = SimpleNamespace(role=RoleUtilisateur.PROFESSEUR, banni=False)
+    banni = SimpleNamespace(role=RoleUtilisateur.ETUDIANT, banni=True)
+
+    assert formation_router._est_apprenant(eleve)
+    assert not formation_router._est_apprenant(professeur)
+    assert not formation_router._est_apprenant(banni)
+    assert not formation_router._est_apprenant(None)
+
+
+def test_course_management_is_limited_to_its_verified_owner_or_global_admin(monkeypatch):
+    monkeypatch.setattr(formation_router, "_est_admin", lambda _user: False)
+    monkeypatch.setattr(formation_router, "_est_formateur", lambda _user: True)
+    cours = SimpleNamespace(createur_id=21)
+    proprietaire = SimpleNamespace(id=21)
+    autre_formateur = SimpleNamespace(id=22)
+
+    assert formation_router._peut_gerer_cours(cours, proprietaire)
+    assert not formation_router._peut_gerer_cours(cours, autre_formateur)
+    assert not formation_router._peut_gerer_cours(cours, None)
+
+
+def test_session_management_is_limited_to_its_verified_host_or_global_admin(monkeypatch):
+    monkeypatch.setattr(formation_router, "_est_admin", lambda _user: False)
+    monkeypatch.setattr(formation_router, "_est_formateur", lambda _user: True)
+    seance = SimpleNamespace(tuteur_id=31)
+
+    assert formation_router._peut_gerer_seance(seance, SimpleNamespace(id=31))
+    assert not formation_router._peut_gerer_seance(seance, SimpleNamespace(id=32))
+
+
+def test_local_madagascar_datetime_is_stored_as_utc_naive():
+    utc = formation_router._date_locale_vers_utc("2026-12-03T10:30")
+
+    assert utc == datetime(2026, 12, 3, 7, 30)
+    assert utc.tzinfo is None
+
+
+def test_public_tutor_name_hides_full_family_name():
+    assert formation_router._nom_public("Rado Randriam") == "Rado R."
+    assert formation_router._nom_public("Rado") == "Rado"
+
+
+def test_contact_filter_blocks_external_contact_details():
+    assert formation_router._CONTACT_INTERDIT.search("Écris-moi sur exemple@mail.com")
+    assert formation_router._CONTACT_INTERDIT.search("Contact au 034 12 345 67")
+    assert not formation_router._CONTACT_INTERDIT.search("Révision des fonctions et des dérivées")
+
+
+def test_session_overlap_prevents_same_tutor_double_booking():
+    existante = SimpleNamespace(
+        debut_le=datetime(2026, 12, 3, 7, 0),
+        duree_minutes=50,
+    )
+
+    assert formation_router._a_chevauchement(
+        datetime(2026, 12, 3, 7, 30), 25, [existante]
+    )
+    assert not formation_router._a_chevauchement(
+        datetime(2026, 12, 3, 7, 50), 25, [existante]
+    )
+
+def test_all_live_practice_reservations_require_host_approval():
+    assert formation_router._statut_reservation_initial() == "en_attente"
+
+
+def test_booking_and_approval_load_the_session_with_a_database_lock():
+    class QueryProbe:
+        statement = None
+
+        def exec(self, statement):
+            self.statement = statement
+            return self
+
+        def first(self):
+            return SimpleNamespace(id=9)
+
+    probe = QueryProbe()
+    assert formation_router._charger_seance_verrouillee(probe, 9).id == 9
+    assert probe.statement._for_update_arg is not None
+
+
+def test_tutor_schedule_creation_locks_the_owner_row():
+    class QueryProbe:
+        statement = None
+
+        def exec(self, statement):
+            self.statement = statement
+            return self
+
+        def one(self):
+            return SimpleNamespace(id=31)
+
+    probe = QueryProbe()
+    formation_router._verrouiller_formateur(probe, 31)
+    assert probe.statement._for_update_arg is not None
+

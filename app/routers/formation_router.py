@@ -1,0 +1,889 @@
+"""Centre de formation autonome : cours particuliers, langues et pratique vidéo.
+
+Les ressources de ce pôle ont leurs propres tables et autorisations. Seuls les
+comptes enseignants/répétiteurs vérifiés peuvent proposer des formations et
+animer des salles ; les élèves réservent depuis leur compte Mitaridala.
+"""
+import re
+import secrets
+from datetime import datetime, timedelta, timezone
+from typing import Optional
+from zoneinfo import ZoneInfo
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import RedirectResponse
+from sqlalchemy import func, or_
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select
+
+from ..auth import utilisateur_courant
+from ..config import parametres
+from ..csrf import verifier_csrf
+from ..database import get_session
+from ..livekit_tokens import LiveKitNonConfigure, generer_jeton_salle, livekit_configure
+from ..models import RoleUtilisateur, Utilisateur
+from ..models_formation import (
+    FormationCours,
+    FormationInscription,
+    FormationLecon,
+    FormationModule,
+    FormationParticipant,
+    FormationProgressionLecon,
+    FormationSeance,
+    FormationSignalement,
+)
+from ..permissions import est_administrateur_global, professeur_approuve, repetiteur_approuve
+from ..templating import templates
+
+
+router = APIRouter()
+_CONTACT_INTERDIT = re.compile(
+    r"(?:https?://|www\.|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|"
+    r"(?:\+?261|0)\s*(?:32|33|34|38)(?:[\s.-]?\d){7}\b)",
+    re.IGNORECASE,
+)
+_ZONE_MADAGASCAR = ZoneInfo("Indian/Antananarivo")
+_TYPES_SEANCE = {"individuel", "conversation", "groupe"}
+_MODES = {"humain", "ia", "mixte"}
+_CATEGORIES = {"matiere", "langue"}
+
+
+def _nettoyer(texte: Optional[str], limite: int) -> str:
+    return " ".join((texte or "").split())[:limite]
+
+
+def _est_admin(utilisateur: Optional[Utilisateur]) -> bool:
+    return est_administrateur_global(utilisateur)
+
+
+def _est_formateur(utilisateur: Optional[Utilisateur]) -> bool:
+    return bool(professeur_approuve(utilisateur) or repetiteur_approuve(utilisateur))
+
+
+def _est_apprenant(utilisateur: Optional[Utilisateur]) -> bool:
+    return bool(
+        utilisateur
+        and not getattr(utilisateur, "banni", False)
+        and getattr(getattr(utilisateur, "role", None), "value", getattr(utilisateur, "role", None))
+        == RoleUtilisateur.ETUDIANT.value
+    )
+
+
+def _peut_gerer_cours(cours: FormationCours, utilisateur: Optional[Utilisateur]) -> bool:
+    return bool(
+        utilisateur
+        and (
+            _est_admin(utilisateur)
+            or (_est_formateur(utilisateur) and cours.createur_id == utilisateur.id)
+        )
+    )
+
+
+def _peut_gerer_seance(seance: FormationSeance, utilisateur: Optional[Utilisateur]) -> bool:
+    return bool(
+        utilisateur
+        and (
+            _est_admin(utilisateur)
+            or (_est_formateur(utilisateur) and seance.tuteur_id == utilisateur.id)
+        )
+    )
+
+
+def _nom_public(nom: str) -> str:
+    morceaux = [part for part in (nom or "").split() if part]
+    if not morceaux:
+        return "Formateur vérifié"
+    return morceaux[0] if len(morceaux) == 1 else f"{morceaux[0]} {morceaux[-1][0].upper()}."
+
+
+def _date_locale_vers_utc(valeur: str) -> datetime:
+    """Convertit le champ datetime-local du navigateur en UTC naïf pour la DB."""
+    date = datetime.fromisoformat(valeur)
+    if date.tzinfo is None:
+        date = date.replace(tzinfo=_ZONE_MADAGASCAR)
+    return date.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def _a_chevauchement(debut: datetime, duree_minutes: int, existantes) -> bool:
+    """Évite de planifier deux séances qui se chevauchent pour le même hôte."""
+    fin = debut + timedelta(minutes=duree_minutes)
+    return any(
+        seance.debut_le < fin
+        and seance.debut_le + timedelta(minutes=seance.duree_minutes) > debut
+        for seance in existantes
+    )
+
+
+def _statut_reservation_initial() -> str:
+    """Aucune salle ne s'ouvre sans l'accord explicite du formateur."""
+    return "en_attente"
+
+
+def _charger_seance_verrouillee(session: Session, seance_id: int):
+    """Verrouille une séance pendant les réservations et validations concurrentes."""
+    return session.exec(
+        select(FormationSeance)
+        .where(FormationSeance.id == seance_id)
+        .with_for_update()
+    ).first()
+
+
+def _verrouiller_formateur(session: Session, formateur_id: int) -> None:
+    """Sérialise la création des créneaux d'un même formateur dans PostgreSQL."""
+    session.exec(
+        select(Utilisateur)
+        .where(Utilisateur.id == formateur_id)
+        .with_for_update()
+    ).one()
+
+
+def _date_affichage(valeur: datetime) -> str:
+    """Formate les dates persistées en UTC pour les afficher à Madagascar."""
+    utc = valeur.replace(tzinfo=timezone.utc) if valeur.tzinfo is None else valeur
+    return utc.astimezone(_ZONE_MADAGASCAR).strftime("%d/%m/%Y à %H:%M")
+
+
+def _redirection_erreur(url: str, code: str) -> RedirectResponse:
+    return RedirectResponse(f"{url}?erreur={code}", status_code=303)
+
+
+@router.get("/formation")
+def accueil_formation(
+    request: Request,
+    categorie: Optional[str] = None,
+    q: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    utilisateur = utilisateur_courant(request, session)
+    recherche = _nettoyer(q, 100)
+    requete = select(FormationCours).where(FormationCours.statut == "publie")
+    if categorie in _CATEGORIES:
+        requete = requete.where(FormationCours.categorie == categorie)
+    if recherche:
+        motif = f"%{recherche}%"
+        requete = requete.where(
+            or_(
+                FormationCours.titre.ilike(motif),
+                FormationCours.matiere.ilike(motif),
+                FormationCours.langue.ilike(motif),
+                FormationCours.niveau.ilike(motif),
+            )
+        )
+    cours = session.exec(
+        requete.order_by(FormationCours.date_publication.desc(), FormationCours.id.desc()).limit(60)
+    ).all()
+
+    inscriptions = set()
+    if _est_apprenant(utilisateur):
+        inscriptions = set(
+            session.exec(
+                select(FormationInscription.cours_id).where(
+                    FormationInscription.utilisateur_id == utilisateur.id,
+                    FormationInscription.statut == "active",
+                )
+            ).all()
+        )
+
+    seances_ouvertes = session.exec(
+        select(FormationSeance)
+        .where(
+            FormationSeance.cours_id.is_(None),
+            FormationSeance.statut == "ouverte",
+            FormationSeance.debut_le >= datetime.utcnow(),
+        )
+        .order_by(FormationSeance.debut_le)
+        .limit(30)
+    ).all()
+
+    return templates.TemplateResponse(
+        request,
+        "formation.html",
+        {
+            "utilisateur": utilisateur,
+            "cours": cours,
+            "inscriptions": inscriptions,
+            "seances_ouvertes": seances_ouvertes,
+            "date_affichage": _date_affichage,
+            "categorie": categorie if categorie in _CATEGORIES else "",
+            "recherche": recherche,
+            "est_formateur": _est_formateur(utilisateur),
+            "est_admin": _est_admin(utilisateur),
+        },
+    )
+
+
+@router.get("/formation/gestion")
+def gestion_formation(request: Request, session: Session = Depends(get_session)):
+    utilisateur = utilisateur_courant(request, session)
+    if not utilisateur:
+        return RedirectResponse("/connexion", status_code=303)
+    if not (_est_formateur(utilisateur) or _est_admin(utilisateur)):
+        return RedirectResponse("/formation", status_code=303)
+
+    requete_cours = select(FormationCours)
+    requete_seances = select(FormationSeance)
+    if not _est_admin(utilisateur):
+        requete_cours = requete_cours.where(FormationCours.createur_id == utilisateur.id)
+        requete_seances = requete_seances.where(FormationSeance.tuteur_id == utilisateur.id)
+    cours = session.exec(requete_cours.order_by(FormationCours.date_creation.desc()).limit(50)).all()
+    seances = session.exec(requete_seances.order_by(FormationSeance.debut_le.desc()).limit(50)).all()
+    inscriptions_en_attente = {}
+    for seance in seances:
+        inscriptions_en_attente[seance.id] = session.exec(
+            select(FormationParticipant, Utilisateur)
+            .join(Utilisateur, Utilisateur.id == FormationParticipant.utilisateur_id)
+            .where(
+                FormationParticipant.seance_id == seance.id,
+                FormationParticipant.statut == "en_attente",
+            )
+            .order_by(FormationParticipant.date_creation)
+        ).all()
+    return templates.TemplateResponse(
+        request,
+        "formation_gestion.html",
+        {
+            "utilisateur": utilisateur,
+            "cours": cours,
+            "seances": seances,
+            "inscriptions_en_attente": inscriptions_en_attente,
+            "est_admin": _est_admin(utilisateur),
+            "livekit_actif": livekit_configure(),
+            "date_affichage": _date_affichage,
+        },
+    )
+
+
+@router.post("/formation/cours/creer")
+def creer_cours_formation(
+    request: Request,
+    categorie: str = Form("matiere"),
+    titre: str = Form(""),
+    matiere: str = Form(""),
+    langue: str = Form(""),
+    niveau: str = Form("Tous niveaux"),
+    description: str = Form(""),
+    objectifs: str = Form(""),
+    mode_accompagnement: str = Form("humain"),
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not utilisateur:
+        return RedirectResponse("/connexion", status_code=303)
+    if not (_est_formateur(utilisateur) or _est_admin(utilisateur)):
+        return RedirectResponse("/formation", status_code=303)
+
+    categorie = (categorie or "").strip().lower()
+    titre = _nettoyer(titre, 160)
+    matiere = _nettoyer(matiere, 120)
+    langue = _nettoyer(langue, 80)
+    niveau = _nettoyer(niveau, 80) or "Tous niveaux"
+    description = (description or "").strip()[:3000]
+    objectifs = (objectifs or "").strip()[:2000]
+    mode_accompagnement = (mode_accompagnement or "").strip().lower()
+
+    if categorie not in _CATEGORIES or mode_accompagnement not in _MODES or len(titre) < 4 or len(description) < 25:
+        return _redirection_erreur("/formation/gestion", "champs_invalides")
+    if (categorie == "matiere" and not matiere) or (categorie == "langue" and not langue):
+        return _redirection_erreur("/formation/gestion", "discipline_requise")
+    if _CONTACT_INTERDIT.search(" ".join((titre, matiere, langue, description, objectifs))):
+        return _redirection_erreur("/formation/gestion", "coordonnees_interdites")
+
+    cours = FormationCours(
+        categorie=categorie,
+        titre=titre,
+        matiere=matiere or None,
+        langue=langue or None,
+        niveau=niveau,
+        description=description,
+        objectifs=objectifs,
+        mode_accompagnement=mode_accompagnement,
+        statut="en_attente",
+        createur_id=utilisateur.id,
+    )
+    session.add(cours)
+    session.commit()
+    session.refresh(cours)
+    return RedirectResponse(f"/formation/cours/{cours.id}?ok=proposition_envoyee", status_code=303)
+
+
+@router.get("/formation/cours/{cours_id}")
+def detail_cours_formation(
+    request: Request,
+    cours_id: int,
+    session: Session = Depends(get_session),
+):
+    utilisateur = utilisateur_courant(request, session)
+    cours = session.get(FormationCours, cours_id)
+    if not cours or (
+        cours.statut != "publie"
+        and not (utilisateur and (cours.createur_id == utilisateur.id or _est_admin(utilisateur)))
+    ):
+        return RedirectResponse("/formation", status_code=303)
+
+    createur = session.get(Utilisateur, cours.createur_id)
+    modules = session.exec(
+        select(FormationModule)
+        .where(FormationModule.cours_id == cours.id)
+        .order_by(FormationModule.ordre, FormationModule.id)
+    ).all()
+    modules_avec_lecons = []
+    for module in modules:
+        lecons = session.exec(
+            select(FormationLecon)
+            .where(FormationLecon.module_id == module.id)
+            .order_by(FormationLecon.ordre, FormationLecon.id)
+        ).all()
+        modules_avec_lecons.append({"module": module, "lecons": lecons})
+
+    inscrit = False
+    if _est_apprenant(utilisateur):
+        inscrit = session.exec(
+            select(FormationInscription).where(
+                FormationInscription.cours_id == cours.id,
+                FormationInscription.utilisateur_id == utilisateur.id,
+                FormationInscription.statut == "active",
+            )
+        ).first() is not None
+    peut_consulter_contenu = bool(inscrit or _peut_gerer_cours(cours, utilisateur))
+    lecons_terminees = set()
+    if inscrit and utilisateur:
+        lecons_terminees = set(
+            session.exec(
+                select(FormationProgressionLecon.lecon_id).where(
+                    FormationProgressionLecon.utilisateur_id == utilisateur.id
+                )
+            ).all()
+        )
+
+    seances = session.exec(
+        select(FormationSeance)
+        .where(
+            FormationSeance.cours_id == cours.id,
+            FormationSeance.statut == "ouverte",
+            FormationSeance.debut_le >= datetime.utcnow(),
+        )
+        .order_by(FormationSeance.debut_le)
+        .limit(20)
+    ).all()
+    return templates.TemplateResponse(
+        request,
+        "formation_cours.html",
+        {
+            "utilisateur": utilisateur,
+            "cours": cours,
+            "createur_nom": _nom_public(createur.nom if createur else ""),
+            "modules_avec_lecons": modules_avec_lecons,
+            "inscrit": inscrit,
+            "peut_consulter_contenu": peut_consulter_contenu,
+            "lecons_terminees": lecons_terminees,
+            "peut_gerer": _peut_gerer_cours(cours, utilisateur),
+            "seances": seances,
+            "date_affichage": _date_affichage,
+        },
+    )
+
+
+@router.post("/formation/cours/{cours_id}/inscription")
+def inscrire_cours_formation(
+    request: Request,
+    cours_id: int,
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not utilisateur:
+        return RedirectResponse("/connexion", status_code=303)
+    if not _est_apprenant(utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    cours = session.get(FormationCours, cours_id)
+    if not cours or cours.statut != "publie":
+        return RedirectResponse("/formation", status_code=303)
+    inscription = session.exec(
+        select(FormationInscription).where(
+            FormationInscription.cours_id == cours.id,
+            FormationInscription.utilisateur_id == utilisateur.id,
+        )
+    ).first()
+    if inscription:
+        if inscription.statut == "annulee":
+            inscription.statut = "active"
+            session.add(inscription)
+            session.commit()
+        return RedirectResponse(f"/formation/cours/{cours.id}?ok=deja_inscrit", status_code=303)
+    session.add(FormationInscription(cours_id=cours.id, utilisateur_id=utilisateur.id))
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+    return RedirectResponse(f"/formation/cours/{cours.id}?ok=inscription_confirmee", status_code=303)
+
+
+@router.post("/formation/cours/{cours_id}/modules")
+def ajouter_module_formation(
+    request: Request,
+    cours_id: int,
+    titre: str = Form(""),
+    description: str = Form(""),
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    cours = session.get(FormationCours, cours_id)
+    if not cours or not utilisateur or not _peut_gerer_cours(cours, utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    titre = _nettoyer(titre, 160)
+    description = _nettoyer(description, 1200)
+    if len(titre) < 3:
+        return _redirection_erreur(f"/formation/cours/{cours.id}", "titre_module_invalide")
+    if _CONTACT_INTERDIT.search(" ".join((titre, description))):
+        return _redirection_erreur(f"/formation/cours/{cours.id}", "coordonnees_interdites")
+    ordre = int(session.exec(
+        select(func.count()).select_from(FormationModule).where(FormationModule.cours_id == cours.id)
+    ).one() or 0) + 1
+    session.add(FormationModule(cours_id=cours.id, titre=titre, description=description, ordre=ordre))
+    session.commit()
+    return RedirectResponse(f"/formation/cours/{cours.id}#modules", status_code=303)
+
+
+@router.post("/formation/modules/{module_id}/lecons")
+def ajouter_lecon_formation(
+    request: Request,
+    module_id: int,
+    titre: str = Form(""),
+    contenu: str = Form(""),
+    type_activite: str = Form("cours"),
+    duree_minutes: int = Form(20),
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    module = session.get(FormationModule, module_id)
+    cours = session.get(FormationCours, module.cours_id) if module else None
+    if not module or not cours or not utilisateur or not _peut_gerer_cours(cours, utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    titre = _nettoyer(titre, 160)
+    contenu = (contenu or "").strip()[:12000]
+    if len(titre) < 3 or len(contenu) < 20 or type_activite not in {"cours", "exercice", "conversation"}:
+        return _redirection_erreur(f"/formation/cours/{cours.id}", "lecon_invalide")
+    if _CONTACT_INTERDIT.search(" ".join((titre, contenu))):
+        return _redirection_erreur(f"/formation/cours/{cours.id}", "coordonnees_interdites")
+    duree_minutes = min(180, max(5, int(duree_minutes)))
+    ordre = int(session.exec(
+        select(func.count()).select_from(FormationLecon).where(FormationLecon.module_id == module.id)
+    ).one() or 0) + 1
+    session.add(
+        FormationLecon(
+            module_id=module.id,
+            titre=titre,
+            contenu=contenu,
+            type_activite=type_activite,
+            duree_minutes=duree_minutes,
+            ordre=ordre,
+        )
+    )
+    session.commit()
+    return RedirectResponse(f"/formation/cours/{cours.id}#modules", status_code=303)
+
+
+@router.post("/formation/lecons/{lecon_id}/terminer")
+def terminer_lecon_formation(
+    request: Request,
+    lecon_id: int,
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    lecon = session.get(FormationLecon, lecon_id)
+    module = session.get(FormationModule, lecon.module_id) if lecon else None
+    cours = session.get(FormationCours, module.cours_id) if module else None
+    if not _est_apprenant(utilisateur) or not cours or cours.statut != "publie":
+        return RedirectResponse("/formation", status_code=303)
+    inscription = session.exec(
+        select(FormationInscription).where(
+            FormationInscription.cours_id == cours.id,
+            FormationInscription.utilisateur_id == utilisateur.id,
+            FormationInscription.statut == "active",
+        )
+    ).first()
+    if not inscription:
+        return RedirectResponse(f"/formation/cours/{cours.id}", status_code=303)
+    existe = session.exec(
+        select(FormationProgressionLecon).where(
+            FormationProgressionLecon.lecon_id == lecon.id,
+            FormationProgressionLecon.utilisateur_id == utilisateur.id,
+        )
+    ).first()
+    if not existe:
+        session.add(FormationProgressionLecon(lecon_id=lecon.id, utilisateur_id=utilisateur.id))
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+    return RedirectResponse(f"/formation/cours/{cours.id}#lecon-{lecon.id}", status_code=303)
+
+
+@router.post("/formation/sessions/creer")
+def creer_seance_formation(
+    request: Request,
+    titre: str = Form(""),
+    description: str = Form(""),
+    cours_id: str = Form(""),
+    type_seance: str = Form("individuel"),
+    debut_local: str = Form(""),
+    duree_minutes: int = Form(50),
+    capacite: int = Form(1),
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not utilisateur:
+        return RedirectResponse("/connexion", status_code=303)
+    if not (_est_formateur(utilisateur) or _est_admin(utilisateur)):
+        return RedirectResponse("/formation", status_code=303)
+    titre = _nettoyer(titre, 160)
+    description = _nettoyer(description, 1600)
+    if len(titre) < 4 or type_seance not in _TYPES_SEANCE:
+        return _redirection_erreur("/formation/gestion", "seance_invalide")
+    if _CONTACT_INTERDIT.search(" ".join((titre, description))):
+        return _redirection_erreur("/formation/gestion", "coordonnees_interdites")
+    try:
+        debut = _date_locale_vers_utc(debut_local)
+    except (TypeError, ValueError):
+        return _redirection_erreur("/formation/gestion", "date_invalide")
+    if debut < datetime.utcnow() + timedelta(minutes=15):
+        return _redirection_erreur("/formation/gestion", "date_trop_proche")
+
+    cours = None
+    if cours_id.strip():
+        if not cours_id.isdecimal():
+            return _redirection_erreur("/formation/gestion", "cours_invalide")
+        cours = session.get(FormationCours, int(cours_id))
+        if not cours or not _peut_gerer_cours(cours, utilisateur):
+            return _redirection_erreur("/formation/gestion", "cours_invalide")
+
+    duree_minutes = min(180, max(15, int(duree_minutes)))
+    capacite = 1 if type_seance == "individuel" else min(12, max(2, int(capacite)))
+
+    # Deux créations simultanées par le même formateur ne doivent pas passer
+    # le contrôle de chevauchement sur le même état initial.
+    _verrouiller_formateur(session, utilisateur.id)
+    existantes = session.exec(
+        select(FormationSeance).where(
+            FormationSeance.tuteur_id == utilisateur.id,
+            FormationSeance.statut == "ouverte",
+            FormationSeance.debut_le >= debut - timedelta(minutes=180),
+            FormationSeance.debut_le <= debut + timedelta(minutes=duree_minutes),
+        )
+    ).all()
+    if _a_chevauchement(debut, duree_minutes, existantes):
+        return _redirection_erreur("/formation/gestion", "chevauchement_horaire")
+    seance = FormationSeance(
+        cours_id=cours.id if cours else None,
+        tuteur_id=utilisateur.id,
+        titre=titre,
+        description=description,
+        type_seance=type_seance,
+        debut_le=debut,
+        duree_minutes=duree_minutes,
+        capacite=capacite,
+        nom_salle_livekit=f"mitaridala-formation-{secrets.token_urlsafe(18)}",
+        statut="ouverte",
+    )
+    session.add(seance)
+    session.commit()
+    return RedirectResponse("/formation/gestion?ok=seance_creee", status_code=303)
+
+
+@router.post("/formation/seances/{seance_id}/reserver")
+def reserver_seance_formation(
+    request: Request,
+    seance_id: int,
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not utilisateur:
+        return RedirectResponse("/connexion", status_code=303)
+    if not _est_apprenant(utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    seance = _charger_seance_verrouillee(session, seance_id)
+    if not seance or seance.statut != "ouverte" or seance.debut_le <= datetime.utcnow():
+        return RedirectResponse("/formation?erreur=seance_indisponible", status_code=303)
+    if seance.tuteur_id == utilisateur.id:
+        return RedirectResponse("/formation?erreur=reservation_impossible", status_code=303)
+    if seance.cours_id:
+        inscription_cours = session.exec(
+            select(FormationInscription).where(
+                FormationInscription.cours_id == seance.cours_id,
+                FormationInscription.utilisateur_id == utilisateur.id,
+                FormationInscription.statut == "active",
+            )
+        ).first()
+        if not inscription_cours:
+            return RedirectResponse("/formation?erreur=inscription_requise", status_code=303)
+
+    existant = session.exec(
+        select(FormationParticipant).where(
+            FormationParticipant.seance_id == seance.id,
+            FormationParticipant.utilisateur_id == utilisateur.id,
+        )
+    ).first()
+    if existant and existant.statut in {"en_attente", "confirme"}:
+        return RedirectResponse("/formation?ok=reservation_existante", status_code=303)
+
+    places_reservees = int(session.exec(
+        select(func.count()).select_from(FormationParticipant).where(
+            FormationParticipant.seance_id == seance.id,
+            FormationParticipant.statut.in_(("en_attente", "confirme")),
+        )
+    ).one() or 0)
+    if places_reservees >= seance.capacite:
+        return RedirectResponse("/formation?erreur=seance_complete", status_code=303)
+
+    # Toutes les demandes, y compris les conversations de groupe, attendent
+    # l'approbation explicite de l'hôte avant l'accès à la salle LiveKit.
+    statut = _statut_reservation_initial()
+    if existant:
+        existant.statut = statut
+        existant.date_creation = datetime.utcnow()
+        existant.date_traitement = None
+        session.add(existant)
+    else:
+        session.add(FormationParticipant(seance_id=seance.id, utilisateur_id=utilisateur.id, statut=statut))
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        return RedirectResponse("/formation?erreur=reservation_concurrente", status_code=303)
+    return RedirectResponse(
+        "/formation?ok=demande_envoyee" if statut == "en_attente" else "/formation?ok=place_reservee",
+        status_code=303,
+    )
+
+
+@router.post("/formation/seances/{seance_id}/participants/{participant_id}/traiter")
+def traiter_reservation_formation(
+    request: Request,
+    seance_id: int,
+    participant_id: int,
+    action: str = Form(""),
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    seance = _charger_seance_verrouillee(session, seance_id)
+    participant = session.get(FormationParticipant, participant_id)
+    if not seance or not participant or participant.seance_id != seance.id:
+        return RedirectResponse("/formation/gestion", status_code=303)
+    if not utilisateur or not _peut_gerer_seance(seance, utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    if action not in {"confirme", "refuse"} or participant.statut != "en_attente":
+        return RedirectResponse("/formation/gestion", status_code=303)
+
+    if action == "confirme":
+        confirmes = int(session.exec(
+            select(func.count()).select_from(FormationParticipant).where(
+                FormationParticipant.seance_id == seance.id,
+                FormationParticipant.statut == "confirme",
+                FormationParticipant.id != participant.id,
+            )
+        ).one() or 0)
+        if confirmes >= seance.capacite:
+            return _redirection_erreur("/formation/gestion", "seance_complete")
+    participant.statut = action
+    participant.date_traitement = datetime.utcnow()
+    session.add(participant)
+    session.commit()
+    return RedirectResponse("/formation/gestion?ok=reservation_traitee", status_code=303)
+
+
+@router.get("/formation/seances/{seance_id}/salle")
+def salle_formation(
+    request: Request,
+    seance_id: int,
+    session: Session = Depends(get_session),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not utilisateur:
+        return RedirectResponse("/connexion", status_code=303)
+    seance = session.get(FormationSeance, seance_id)
+    if not seance or seance.statut != "ouverte":
+        return RedirectResponse("/formation?erreur=salle_indisponible", status_code=303)
+
+    est_animateur = _peut_gerer_seance(seance, utilisateur)
+    participant = session.exec(
+        select(FormationParticipant).where(
+            FormationParticipant.seance_id == seance.id,
+            FormationParticipant.utilisateur_id == utilisateur.id,
+            FormationParticipant.statut == "confirme",
+        )
+    ).first()
+    if not est_animateur and not participant:
+        return RedirectResponse("/formation?erreur=acces_refuse", status_code=303)
+
+    maintenant = datetime.utcnow()
+    fin = seance.debut_le + timedelta(minutes=seance.duree_minutes + 30)
+    ouverture = seance.debut_le - timedelta(minutes=15)
+    if maintenant < ouverture or maintenant > fin:
+        return RedirectResponse("/formation?erreur=hors_horaire", status_code=303)
+
+    erreur_livekit = None
+    jeton = ""
+    if not livekit_configure():
+        erreur_livekit = "La visioconférence n'est pas configurée sur ce serveur. La réservation reste enregistrée."
+    else:
+        try:
+            # L'identité et la salle sont signées côté serveur. Aucun utilisateur
+            # ne peut choisir arbitrairement une salle ou obtenir les droits d'un hôte.
+            jeton = generer_jeton_salle(
+                nom_salle=seance.nom_salle_livekit,
+                utilisateur_id=utilisateur.id,
+                nom_affiche=_nom_public(utilisateur.nom),
+                peut_publier=True,
+                peut_partager_ecran=False,
+            )
+        except LiveKitNonConfigure:
+            erreur_livekit = "Le service de visioconférence est momentanément indisponible."
+
+    cours = session.get(FormationCours, seance.cours_id) if seance.cours_id else None
+    return templates.TemplateResponse(
+        request,
+        "formation_salle.html",
+        {
+            "utilisateur": utilisateur,
+            "seance": seance,
+            "cours": cours,
+            "url_livekit": parametres.livekit_url or "",
+            "jeton_livekit": jeton,
+            "erreur_livekit": erreur_livekit,
+            "est_animateur": est_animateur,
+            "date_affichage": _date_affichage(seance.debut_le),
+        },
+    )
+
+
+@router.post("/formation/signalement")
+def signaler_formation(
+    request: Request,
+    cible_type: str = Form(""),
+    cible_id: int = Form(0),
+    motif: str = Form(""),
+    details: str = Form(""),
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not utilisateur:
+        return RedirectResponse("/connexion", status_code=303)
+    if cible_type not in {"cours", "seance"} or cible_id <= 0:
+        return RedirectResponse("/formation", status_code=303)
+    cible = session.get(FormationCours if cible_type == "cours" else FormationSeance, cible_id)
+    if not cible:
+        return RedirectResponse("/formation", status_code=303)
+    motif = _nettoyer(motif, 120)
+    details = (details or "").strip()[:1200]
+    if len(motif) < 4:
+        return RedirectResponse("/formation?erreur=signalement_invalide", status_code=303)
+    session.add(
+        FormationSignalement(
+            auteur_id=utilisateur.id,
+            cible_type=cible_type,
+            cible_id=cible_id,
+            motif=motif,
+            details=details,
+        )
+    )
+    session.commit()
+    return RedirectResponse("/formation?ok=signalement_envoye", status_code=303)
+
+
+@router.get("/formation/admin")
+def admin_formation(request: Request, session: Session = Depends(get_session)):
+    utilisateur = utilisateur_courant(request, session)
+    if not _est_admin(utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    cours_en_attente = session.exec(
+        select(FormationCours)
+        .where(FormationCours.statut == "en_attente")
+        .order_by(FormationCours.date_creation)
+        .limit(100)
+    ).all()
+    signalements = session.exec(
+        select(FormationSignalement)
+        .where(FormationSignalement.statut == "ouvert")
+        .order_by(FormationSignalement.date_creation)
+        .limit(100)
+    ).all()
+    return templates.TemplateResponse(
+        request,
+        "formation_admin.html",
+        {
+            "utilisateur": utilisateur,
+            "cours_en_attente": cours_en_attente,
+            "signalements": signalements,
+        },
+    )
+
+
+@router.post("/formation/admin/cours/{cours_id}/publier")
+def publier_cours_formation(
+    request: Request,
+    cours_id: int,
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not _est_admin(utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    cours = session.get(FormationCours, cours_id)
+    if not cours or cours.statut != "en_attente":
+        return RedirectResponse("/formation/admin", status_code=303)
+    cours.statut = "publie"
+    cours.verifie_par_id = utilisateur.id
+    cours.date_publication = datetime.utcnow()
+    session.add(cours)
+    session.commit()
+    return RedirectResponse("/formation/admin?ok=cours_publie", status_code=303)
+
+
+@router.post("/formation/admin/cours/{cours_id}/rejeter")
+def rejeter_cours_formation(
+    request: Request,
+    cours_id: int,
+    motif: str = Form(""),
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not _est_admin(utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    cours = session.get(FormationCours, cours_id)
+    if not cours or cours.statut != "en_attente":
+        return RedirectResponse("/formation/admin", status_code=303)
+    cours.statut = "archive"
+    cours.verifie_par_id = utilisateur.id
+    cours.objectifs = (cours.objectifs + "\nDécision de modération : " + _nettoyer(motif, 500))[:2000]
+    session.add(cours)
+    session.commit()
+    return RedirectResponse("/formation/admin?ok=cours_rejete", status_code=303)
+
+
+@router.post("/formation/admin/signalements/{signalement_id}/fermer")
+def fermer_signalement_formation(
+    request: Request,
+    signalement_id: int,
+    session: Session = Depends(get_session),
+    _csrf: None = Depends(verifier_csrf),
+):
+    utilisateur = utilisateur_courant(request, session)
+    if not _est_admin(utilisateur):
+        return RedirectResponse("/formation", status_code=303)
+    signalement = session.get(FormationSignalement, signalement_id)
+    if signalement and signalement.statut == "ouvert":
+        signalement.statut = "examine"
+        signalement.traite_par_id = utilisateur.id
+        signalement.date_traitement = datetime.utcnow()
+        session.add(signalement)
+        session.commit()
+    return RedirectResponse("/formation/admin", status_code=303)

@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block titre %}Salle de pratique — MITARIDALA{% endblock %}
+{% block main_classe %}main-clair main-clair-pleine-largeur{% endblock %}
+{% block contenu %}
+<link rel="stylesheet" href="/static/formation.css?v={{ version_asset('formation.css') }}">
+<main class="formation-page formation-video-page">
+  <p class="formation-breadcrumb"><a href="/formation">Centre de formation</a>{% if cours %} / <a href="/formation/cours/{{ cours.id }}">{{ cours.titre }}</a>{% endif %} / Salle vidéo</p>
+  <header class="formation-video-header"><div><p class="formation-kicker">SALLE DE PRATIQUE EN DIRECT</p><h1>{{ seance.titre }}</h1><p>{{ date_affichage }} · {{ seance.duree_minutes }} minutes</p></div><span class="formation-live-tag">● Session planifiée</span></header>
+  <p class="formation-video-safety">Ta caméra et ton micro restent désactivés jusqu'à ce que tu les actives. Cette séance n'est pas enregistrée par défaut. Garde les échanges liés au cours dans Mitaridala et utilise le signalement en cas de problème.</p>
+  {% if erreur_livekit %}
+    <div class="formation-alert">{{ erreur_livekit }}</div>
+    <a class="formation-button formation-button-secondary" href="/formation">Retour au centre</a>
+  {% else %}
+  <section id="formation-room" class="formation-room" data-url="{{ url_livekit }}" data-token="{{ jeton_livekit }}" data-host="{{ 'true' if est_animateur else 'false' }}">
+    <div class="formation-room-stage">
+      <div id="formation-video-grid" class="formation-video-grid"></div>
+      <div id="formation-room-empty" class="formation-room-empty"><span>🎥</span><strong>La salle est prête</strong><p>Rejoins la session. Les flux vidéo des participants apparaîtront ici.</p></div>
+    </div>
+    <div id="formation-room-status" class="formation-room-status" role="status" aria-live="polite">Prêt à rejoindre la salle.</div>
+    <div class="formation-room-controls">
+      <button id="formation-join" class="formation-button formation-button-primary" type="button">Rejoindre la salle</button>
+      <button id="formation-mic" class="formation-control" type="button" disabled>🎙️ Activer le micro</button>
+      <button id="formation-camera" class="formation-control" type="button" disabled>📷 Activer la caméra</button>
+      <button id="formation-leave" class="formation-control formation-control-danger" type="button" disabled>Quitter</button>
+    </div>
+  </section>
+  {% endif %}
+  <section class="formation-report">
+    <h2>Signaler un problème</h2>
+    <form method="post" action="/formation/signalement">
+      <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><input type="hidden" name="cible_type" value="seance"><input type="hidden" name="cible_id" value="{{ seance.id }}">
+      <label>Motif<input name="motif" required maxlength="120" placeholder="Décris brièvement le problème"></label>
+      <label>Détails facultatifs<textarea name="details" maxlength="1200" rows="2"></textarea></label>
+      <button class="formation-button formation-button-secondary" type="submit">Envoyer un signalement</button>
+    </form>
+  </section>
+</main>
+{% if not erreur_livekit %}
+<script nonce="{{ csp_nonce(request) }}" src="/static/vendor/livekit/livekit-client.umd.js?v=2.17.0"></script>
+<script nonce="{{ csp_nonce(request) }}">
+(function () {
+  "use strict";
+  const root = document.getElementById("formation-room");
+  const status = document.getElementById("formation-room-status");
+  const grid = document.getElementById("formation-video-grid");
+  const empty = document.getElementById("formation-room-empty");
+  const joinButton = document.getElementById("formation-join");
+  const micButton = document.getElementById("formation-mic");
+  const cameraButton = document.getElementById("formation-camera");
+  const leaveButton = document.getElementById("formation-leave");
+  if (!root || !window.LivekitClient) {
+    status.textContent = "Le lecteur vidéo n'a pas pu être chargé. Recharge la page.";
+    return;
+  }
+  const room = new LivekitClient.Room({ adaptiveStream: true, dynacast: true });
+
+  function renderTrack(track, participant) {
+    const tile = document.createElement("article");
+    tile.className = "formation-video-tile";
+    const name = document.createElement("strong");
+    name.textContent = participant.name || "Participant";
+    tile.appendChild(name);
+    const element = track.attach();
+    if (track.kind === LivekitClient.Track.Kind.Audio) {
+      element.autoplay = true;
+      element.style.display = "none";
+      tile.appendChild(element);
+    } else {
+      element.autoplay = true;
+      element.playsInline = true;
+      tile.appendChild(element);
+    }
+    grid.appendChild(tile);
+    empty.hidden = true;
+  }
+
+  room.on(LivekitClient.RoomEvent.TrackSubscribed, renderTrack);
+  room.on(LivekitClient.RoomEvent.TrackUnsubscribed, function (track) {
+    track.detach().forEach(function (element) { element.remove(); });
+    if (!grid.querySelector(".formation-video-tile")) empty.hidden = false;
+  });
+  room.on(LivekitClient.RoomEvent.ParticipantConnected, function (participant) {
+    status.textContent = (participant.name || "Un participant") + " a rejoint la séance.";
+  });
+  room.on(LivekitClient.RoomEvent.ParticipantDisconnected, function () {
+    status.textContent = "Un participant a quitté la séance.";
+  });
+  room.on(LivekitClient.RoomEvent.Disconnected, function () {
+    status.textContent = "Tu es déconnecté de la salle.";
+    joinButton.disabled = false;
+    micButton.disabled = true;
+    cameraButton.disabled = true;
+    leaveButton.disabled = true;
+  });
+
+  joinButton.addEventListener("click", async function () {
+    joinButton.disabled = true;
+    status.textContent = "Connexion à la salle sécurisée…";
+    try {
+      await room.connect(root.dataset.url, root.dataset.token);
+      status.textContent = "Connecté. Active le micro ou la caméra lorsque tu es prêt.";
+      micButton.disabled = false;
+      cameraButton.disabled = false;
+      leaveButton.disabled = false;
+    } catch (_error) {
+      status.textContent = "Connexion impossible. Vérifie ta connexion puis réessaie.";
+      joinButton.disabled = false;
+    }
+  });
+
+  micButton.addEventListener("click", async function () {
+    const enabled = room.localParticipant.isMicrophoneEnabled;
+    try {
+      await room.localParticipant.setMicrophoneEnabled(!enabled);
+      micButton.textContent = enabled ? "🎙️ Activer le micro" : "🔇 Couper le micro";
+    } catch (_error) {
+      status.textContent = "Impossible d'activer le micro. Vérifie l'autorisation du navigateur.";
+    }
+  });
+
+  cameraButton.addEventListener("click", async function () {
+    const enabled = room.localParticipant.isCameraEnabled;
+    try {
+      await room.localParticipant.setCameraEnabled(!enabled);
+      cameraButton.textContent = enabled ? "📷 Activer la caméra" : "📷 Couper la caméra";
+    } catch (_error) {
+      status.textContent = "Impossible d'activer la caméra. Vérifie l'autorisation du navigateur.";
+    }
+  });
+
+  leaveButton.addEventListener("click", async function () {
+    await room.disconnect();
+  });
+  window.addEventListener("beforeunload", function () {
+    room.disconnect();
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

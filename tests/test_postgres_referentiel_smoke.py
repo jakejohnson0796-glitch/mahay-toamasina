@@ -974,8 +974,8 @@ def test_postgres_concurrent_alembic_upgrades_are_serialized():
         revision = connection.execute(
             text("SELECT version_num FROM public.alembic_version")
         ).scalar_one()
-    assert revision == "f3b8d2a6c941", (
-        "Le test concurrent doit démarrer sur la tête actuelle du graphe Alembic, incluant les caches documentaires anglais."
+    assert revision == "g9d4b1e7c2a5", (
+        "Le test concurrent doit démarrer sur la tête actuelle du graphe Alembic, incluant le centre de formation autonome."
     )
 
     # Reconstitue exactement la base Render actuelle depuis l'ancêtre commun :
@@ -1027,7 +1027,7 @@ def test_postgres_concurrent_alembic_upgrades_are_serialized():
         revision_apres_render = connection.execute(
             text("SELECT version_num FROM public.alembic_version")
         ).scalar_one()
-    assert revision_apres_render == "f3b8d2a6c941"
+    assert revision_apres_render == "g9d4b1e7c2a5"
 
     # Retourne ensuite à un parent commun afin de tester la réapplication
     # concurrente des migrations sur deux connexions indépendantes.
@@ -1086,7 +1086,7 @@ def test_postgres_concurrent_alembic_upgrades_are_serialized():
             )
         ).scalar_one()
 
-    assert revision == "f3b8d2a6c941"
+    assert revision == "g9d4b1e7c2a5"
     assert index_count == 48
     assert institution_index_count == 1
 

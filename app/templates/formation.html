@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block titre %}Centre de formation — MITARIDALA{% endblock %}
+{% block main_classe %}main-clair main-clair-pleine-largeur{% endblock %}
+{% block contenu %}
+<link rel="stylesheet" href="/static/formation.css?v={{ version_asset('formation.css') }}">
+<main class="formation-page">
+  <section class="formation-hero">
+    <div class="formation-hero-copy">
+      <p class="formation-kicker">MITARIDALA · NOUVEAU PÔLE</p>
+      <h1>Apprendre avec un accompagnement qui te correspond.</h1>
+      <p>Des cours particuliers, des parcours de langues, des formateurs vérifiés et des salles de pratique en direct. Un espace dédié, avec ton compte Mitaridala.</p>
+      <div class="formation-hero-actions">
+        {% if utilisateur and (est_formateur or est_admin) %}
+        <a class="formation-button formation-button-primary" href="/formation/gestion">Gérer mes formations</a>
+        {% elif utilisateur %}
+        <a class="formation-button formation-button-primary" href="#catalogue">Explorer les cours</a>
+        {% else %}
+        <a class="formation-button formation-button-primary" href="/connexion">Se connecter pour apprendre</a>
+        {% endif %}
+        <a class="formation-button formation-button-secondary" href="/tuteur">Découvrir le tuteur IA</a>
+      </div>
+    </div>
+    <div class="formation-hero-panel">
+      <span class="formation-panel-label">Un même parcours</span>
+      <div class="formation-step"><b>01</b><span>Apprendre avec des modules et des leçons</span></div>
+      <div class="formation-step"><b>02</b><span>Poser ses questions à un humain ou à l’IA</span></div>
+      <div class="formation-step"><b>03</b><span>Pratiquer en direct dans une salle vidéo</span></div>
+      <div class="formation-panel-foot">Matières scolaires · Études supérieures · Langues</div>
+    </div>
+  </section>
+
+  <section class="formation-highlights" aria-label="Types d'apprentissage">
+    <article><span>📘</span><div><h2>Cours particuliers</h2><p>Un accompagnement individuel par matière et par niveau.</p></div></article>
+    <article><span>🌍</span><div><h2>Langues vivantes</h2><p>Vocabulaire, écoute, prononciation et conversation.</p></div></article>
+    <article><span>🎥</span><div><h2>Pratique en direct</h2><p>Des séances vidéo avec un formateur ou un petit groupe.</p></div></article>
+    <article><span>✨</span><div><h2>Humain + IA</h2><p>Un formateur vérifié et le tuteur IA déjà disponible sur Mitaridala.</p></div></article>
+  </section>
+
+  {% if request.query_params.get("ok") %}
+  <div class="formation-alert formation-alert-success" role="status">
+    {% if request.query_params.get("ok") == "signalement_envoye" %}Ton signalement a été transmis à l'administration.
+    {% elif request.query_params.get("ok") == "place_reservee" %}Ta place est réservée. Consulte l'horaire de la séance dans cette page.
+    {% elif request.query_params.get("ok") == "demande_envoyee" %}Ta demande de séance a été envoyée au formateur.
+    {% else %}Action enregistrée.{% endif %}
+  </div>
+  {% elif request.query_params.get("erreur") %}
+  <div class="formation-alert" role="alert">L'action n'a pas pu être effectuée : vérifie la disponibilité de la séance et les droits de ton compte.</div>
+  {% endif %}
+
+  <section id="catalogue" class="formation-catalogue">
+    <div class="formation-section-head">
+      <div><p class="formation-kicker">CATALOGUE</p><h2>Choisis ton prochain apprentissage</h2></div>
+      <span>{{ cours|length }} parcours disponibles</span>
+    </div>
+    <form class="formation-filters" method="get" action="/formation">
+      <label class="formation-search"><span>Rechercher</span><input type="search" name="q" maxlength="100" value="{{ recherche }}" placeholder="Matière, langue, niveau…"></label>
+      <label><span>Type</span><select name="categorie"><option value="">Tous les parcours</option><option value="matiere" {% if categorie == "matiere" %}selected{% endif %}>Matières et disciplines</option><option value="langue" {% if categorie == "langue" %}selected{% endif %}>Langues</option></select></label>
+      <button class="formation-button formation-button-primary" type="submit">Filtrer</button>
+    </form>
+
+    {% if cours %}
+    <div class="formation-course-grid">
+      {% for item in cours %}
+      <article class="formation-course-card">
+        <div class="formation-course-top">
+          <span class="formation-chip">{{ "Cours de langue" if item.categorie == "langue" else "Cours par matière" }}</span>
+          <span class="formation-mode">{{ {"humain":"Formateur","ia":"Assistant IA","mixte":"Humain + IA"}.get(item.mode_accompagnement, "Accompagnement") }}</span>
+        </div>
+        <h3>{{ item.titre }}</h3>
+        <p class="formation-course-sub">{{ item.langue if item.categorie == "langue" else item.matiere }} · {{ item.niveau }}</p>
+        <p class="formation-course-description">{{ item.description }}</p>
+        <div class="formation-card-bottom">
+          {% if item.id in inscriptions %}<span class="formation-enrolled">Inscrit</span>{% else %}<span class="formation-card-note">Parcours structuré</span>{% endif %}
+          <a href="/formation/cours/{{ item.id }}">Voir le parcours <span aria-hidden="true">→</span></a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="formation-empty">
+      <div class="formation-empty-icon">📚</div>
+      <h3>Le catalogue se construit</h3>
+      <p>Aucun parcours publié ne correspond encore à cette recherche. Les propositions des formateurs sont vérifiées avant leur publication.</p>
+      {% if categorie or recherche %}<a href="/formation">Effacer les filtres</a>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="formation-open-sessions">
+    <div class="formation-section-head">
+      <div><p class="formation-kicker">PRATIQUE EN DIRECT</p><h2>Conversations et séances ouvertes</h2><p>Réserve une place pour pratiquer avec un formateur vérifié ou un petit groupe.</p></div>
+      <span>{{ seances_ouvertes|length }} séance(s)</span>
+    </div>
+    {% if seances_ouvertes %}
+    <div class="formation-session-grid">
+      {% for seance in seances_ouvertes %}
+      <article class="formation-session-card">
+        <span class="formation-chip">{{ {"individuel":"Cours particulier","conversation":"Conversation de langue","groupe":"Pratique en groupe"}[seance.type_seance] }}</span>
+        <h3>{{ seance.titre }}</h3>
+        <p>{{ date_affichage(seance.debut_le) }} · {{ seance.duree_minutes }} min</p>
+        {% if seance.description %}<p>{{ seance.description }}</p>{% endif %}
+        {% if utilisateur and utilisateur.role.value == "etudiant" %}
+        <form method="post" action="/formation/seances/{{ seance.id }}/reserver"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-primary" type="submit">Demander une place</button></form>
+        {% else %}<span class="formation-muted">Connecte-toi avec un compte élève pour réserver.</span>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="formation-muted">Aucune séance indépendante programmée pour le moment.</p>
+    {% endif %}
+  </section>
+
+  <section class="formation-safety">
+    <div><span class="formation-safety-icon">🛡️</span><div><h2>Un apprentissage encadré</h2><p>Les cours et les séances vidéo sont accessibles aux comptes autorisés. Les formateurs doivent être vérifiés. Les contacts personnels ne sont pas affichés et les appels ne sont pas enregistrés par défaut.</p></div></div>
+    <p>Reste dans Mitaridala pour les échanges liés aux cours. Signale tout comportement inadapté depuis le service.</p>
+  </section>
+
+  {% if est_admin %}<p class="formation-admin-link"><a href="/formation/admin">Administration du centre de formation →</a></p>{% endif %}
+</main>
+{% endblock %}
