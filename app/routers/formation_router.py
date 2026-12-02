@@ -390,6 +390,8 @@ def ajouter_module_formation(
     description = _nettoyer(description, 1200)
     if len(titre) < 3:
         return _redirection_erreur(f"/formation/cours/{cours.id}", "titre_module_invalide")
+    if _CONTACT_INTERDIT.search(" ".join((titre, description))):
+        return _redirection_erreur(f"/formation/cours/{cours.id}", "coordonnees_interdites")
     ordre = int(session.exec(
         select(func.count()).select_from(FormationModule).where(FormationModule.cours_id == cours.id)
     ).one() or 0) + 1
@@ -418,6 +420,8 @@ def ajouter_lecon_formation(
     contenu = (contenu or "").strip()[:12000]
     if len(titre) < 3 or len(contenu) < 20 or type_activite not in {"cours", "exercice", "conversation"}:
         return _redirection_erreur(f"/formation/cours/{cours.id}", "lecon_invalide")
+    if _CONTACT_INTERDIT.search(" ".join((titre, contenu))):
+        return _redirection_erreur(f"/formation/cours/{cours.id}", "coordonnees_interdites")
     duree_minutes = min(180, max(5, int(duree_minutes)))
     ordre = int(session.exec(
         select(func.count()).select_from(FormationLecon).where(FormationLecon.module_id == module.id)
@@ -495,6 +499,8 @@ def creer_seance_formation(
     description = _nettoyer(description, 1600)
     if len(titre) < 4 or type_seance not in _TYPES_SEANCE:
         return _redirection_erreur("/formation/gestion", "seance_invalide")
+    if _CONTACT_INTERDIT.search(" ".join((titre, description))):
+        return _redirection_erreur("/formation/gestion", "coordonnees_interdites")
     try:
         debut = _date_locale_vers_utc(debut_local)
     except (TypeError, ValueError):
