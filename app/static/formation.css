@@ -1,0 +1,138 @@
+/* Centre de formation MITARIDALA : styles autonomes, sans surcharge de la classe virtuelle. */
+.formation-page{max-width:1180px;margin:0 auto;padding:28px 22px 64px;color:var(--texte,#17231d)}
+.formation-page h1,.formation-page h2,.formation-page h3,.formation-page h4{color:var(--texte,#17231d);line-height:1.2}
+.formation-page h1{font-size:clamp(2rem,4vw,3.2rem);letter-spacing:-.04em;margin:10px 0 14px}
+.formation-page h2{font-size:clamp(1.3rem,2vw,1.75rem);margin:0 0 10px}
+.formation-page p{line-height:1.65}
+.formation-kicker{font-size:.72rem;font-weight:800;letter-spacing:.13em;color:#31785b;margin:0 0 9px}
+.formation-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.75fr);gap:28px;align-items:center;padding:38px;border:1px solid #dce8e0;border-radius:24px;background:linear-gradient(135deg,#f3faf5,#edf4fa)}
+.formation-hero-copy>p:not(.formation-kicker){font-size:1.06rem;max-width:670px;color:#53665c}
+.formation-hero-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.formation-button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;border:1px solid transparent;border-radius:11px;padding:10px 16px;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.formation-button-primary{background:#176a48;color:#fff}
+.formation-button-primary:hover{background:#10583b;color:#fff}
+.formation-button-secondary{background:#fff;border-color:#d4e1d8;color:#254b38}
+.formation-button-secondary:hover{background:#f4faf6}
+.formation-button-small{min-height:34px;padding:7px 10px;font-size:.82rem}
+.formation-hero-panel{background:#fff;border:1px solid #dbe7df;border-radius:18px;padding:23px;box-shadow:0 14px 38px #173a2710}
+.formation-panel-label,.formation-panel-foot{display:block;color:#718277;font-size:.78rem;font-weight:700}
+.formation-step{display:flex;gap:12px;align-items:center;padding:15px 0;border-bottom:1px solid #edf1ee;font-weight:650}
+.formation-step b{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:10px;background:#e7f3eb;color:#176a48;font-size:.78rem}
+.formation-panel-foot{padding-top:16px}
+.formation-highlights{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0 48px}
+.formation-highlights article{display:flex;gap:12px;align-items:flex-start;border:1px solid #e4ebe6;border-radius:15px;padding:16px;background:#fff}
+.formation-highlights article>span{font-size:1.4rem}
+.formation-highlights h2{font-size:1rem;margin:0 0 5px}
+.formation-highlights p{font-size:.86rem;color:#64746a;margin:0}
+.formation-section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin:0 0 18px}
+.formation-section-head>span,.formation-section-head>a{color:#6b7b71;font-size:.86rem}
+.formation-section-head p{margin:7px 0 0;color:#68776e}
+.formation-filters{display:flex;gap:12px;align-items:flex-end;margin-bottom:20px;padding:16px;border:1px solid #e1e9e4;border-radius:14px;background:#fff}
+.formation-filters label,.formation-report label,.formation-form-stack label,.formation-form-grid label,.formation-editor-lesson label{display:flex;flex-direction:column;gap:7px;min-width:0;flex:1;font-size:.85rem;font-weight:700;color:#405248}
+.formation-filters input,.formation-filters select,.formation-report input,.formation-report textarea,.formation-form-stack input,.formation-form-stack select,.formation-form-stack textarea,.formation-form-grid input,.formation-form-grid textarea,.formation-editor-lesson input,.formation-editor-lesson select,.formation-editor-lesson textarea{width:100%;min-width:0;border:1px solid #d7e2db;border-radius:9px;padding:10px 11px;background:#fff;color:#23352a;font:inherit;font-weight:450}
+.formation-search{flex:2!important}
+.formation-course-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+.formation-course-card{display:flex;flex-direction:column;min-height:245px;border:1px solid #e0e9e3;border-radius:16px;padding:18px;background:#fff}
+.formation-course-top{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.formation-chip{display:inline-flex;align-items:center;border-radius:999px;padding:5px 9px;background:#edf6ef;color:#276343;font-size:.72rem;font-weight:800}
+.formation-mode{font-size:.72rem;color:#68776e}
+.formation-course-card h3{font-size:1.12rem;margin:16px 0 5px}
+.formation-course-sub{font-size:.85rem;color:#69796f;margin:0 0 9px}
+.formation-course-description{font-size:.9rem;color:#526359;margin:0 0 18px}
+.formation-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:13px;border-top:1px solid #edf1ee;font-size:.83rem}
+.formation-card-bottom a,.formation-assistant-card a,.formation-admin-link a{color:#166a47;font-weight:750;text-decoration:none}
+.formation-enrolled{display:inline-block;border-radius:7px;background:#eaf5ee;color:#25623f;padding:5px 8px;font-size:.76rem;font-weight:750}
+.formation-card-note,.formation-muted{font-size:.84rem;color:#718077}
+.formation-empty{padding:38px 20px;text-align:center;border:1px dashed #cbd9cf;border-radius:17px;background:#fbfdfb}
+.formation-empty h3{margin:8px 0}
+.formation-empty p{max-width:620px;margin:0 auto;color:#68786e}
+.formation-empty a{display:inline-block;margin-top:12px;color:#176a48;font-weight:700}
+.formation-empty-icon{font-size:2rem}
+.formation-safety{margin-top:40px;padding:20px 22px;border:1px solid #e1e9e4;border-radius:16px;background:#f8fbf9}
+.formation-safety>div{display:flex;gap:13px;align-items:flex-start}
+.formation-safety-icon{font-size:1.5rem}
+.formation-safety h2{font-size:1.05rem;margin:0 0 6px}
+.formation-safety p{margin:0;color:#627268;font-size:.88rem}
+.formation-safety>p{margin:12px 0 0;padding-top:12px;border-top:1px solid #e6eee8}
+.formation-alert{padding:12px 14px;margin:15px 0;border:1px solid #ebd8a9;border-radius:10px;background:#fffaf0;color:#76531a}
+.formation-alert-success{border-color:#cce4d2;background:#f2faf4;color:#235c39}
+.formation-breadcrumb{font-size:.84rem;color:#718077;margin:0 0 20px}
+.formation-breadcrumb a{color:#176a48;font-weight:700;text-decoration:none}
+.formation-detail-hero{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:28px;align-items:start;padding:28px;border:1px solid #e0e9e3;border-radius:19px;background:#fff}
+.formation-detail-description{max-width:780px;color:#4f6156}
+.formation-detail-objectifs{color:#4c5f53}
+.formation-assistant-card{border-radius:15px;background:#f0f7f2;border:1px solid #dce9df;padding:18px}
+.formation-assistant-icon{font-size:1.6rem}
+.formation-assistant-card h2{font-size:1.05rem;margin-top:10px}
+.formation-assistant-card p{font-size:.87rem;color:#5b6b61}
+.formation-modules,.formation-sessions,.formation-management-list{margin-top:40px}
+.formation-module{border:1px solid #e1e9e4;border-radius:15px;padding:18px;margin-bottom:12px;background:#fff}
+.formation-module>header{display:flex;gap:13px;align-items:center}
+.formation-module-number{display:grid;place-items:center;flex:0 0 39px;height:39px;border-radius:12px;background:#edf6ef;color:#176a48;font-weight:800}
+.formation-module h3{margin:0;font-size:1.05rem}
+.formation-module header p{margin:4px 0 0;font-size:.85rem;color:#69796f}
+.formation-lessons{margin:16px 0 0 52px;border-top:1px solid #edf1ee}
+.formation-lesson{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid #edf1ee}
+.formation-lesson h4{font-size:.94rem;margin:3px 0}
+.formation-lesson p{font-size:.78rem;color:#758279;margin:0}
+.formation-lesson-type{font-size:.67rem;text-transform:uppercase;letter-spacing:.09em;color:#31785b;font-weight:800}
+.formation-lesson details summary{cursor:pointer;color:#176a48;font-weight:700;font-size:.82rem}
+.formation-lesson-content{white-space:pre-wrap;max-width:600px;padding:12px;margin-top:8px;background:#f8faf8;border-radius:8px;font-size:.88rem}
+.formation-editor{border:1px solid #dfe9e2;border-radius:16px;padding:20px;margin-top:24px;background:#f8fbf9}
+.formation-editor h3{margin-top:0}
+.formation-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.formation-form-grid>button{justify-self:start}
+.formation-editor-lesson{display:grid;grid-template-columns:1fr 1fr 120px;gap:12px;padding:15px 0;border-top:1px solid #e2ebe5}
+.formation-editor-lesson h4,.formation-editor-lesson label:nth-of-type(4){grid-column:1/-1}
+.formation-editor-lesson button{justify-self:start}
+.formation-session-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.formation-session-card{border:1px solid #e1e9e4;border-radius:14px;padding:17px;background:#fff}
+.formation-session-card h3{font-size:1rem;margin:12px 0 7px}
+.formation-session-card p{font-size:.85rem;color:#617067}
+.formation-session-card form{margin-top:13px}
+.formation-report{margin-top:38px;padding:18px;border:1px solid #e5ebe6;border-radius:14px}
+.formation-report h2{font-size:1.05rem}
+.formation-report form{display:grid;grid-template-columns:1fr 1.5fr auto;gap:12px;align-items:end}
+.formation-report button{justify-self:start}
+.formation-management-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:26px}
+.formation-editor>p{color:#67766c;font-size:.88rem}
+.formation-form-stack{display:flex;flex-direction:column;gap:12px}
+.formation-inline-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formation-admin-list{border-top:1px solid #e1e9e4}
+.formation-admin-list>article{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:15px 0;border-bottom:1px solid #e8eee9}
+.formation-admin-list h3{font-size:.98rem;margin:0 0 5px}
+.formation-admin-list p{font-size:.83rem;color:#68776e;margin:3px 0}
+.formation-admin-list article>div:first-child{min-width:0}
+.formation-status{white-space:nowrap;border-radius:999px;padding:5px 9px;background:#f0f3f1;color:#58675d;font-size:.75rem;font-weight:750}
+.formation-status-publie{background:#eaf5ee;color:#286442}
+.formation-status-en_attente{background:#fff5df;color:#805d1a}
+.formation-admin-list article>a{white-space:nowrap;color:#176a48;font-weight:750;text-decoration:none}
+.formation-booking-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.formation-booking-actions form{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.formation-booking-actions button,.formation-booking-actions a,.formation-admin-list form button{border:1px solid #d6e3da;border-radius:8px;background:#fff;padding:7px 9px;color:#205b3d;font:inherit;font-size:.78rem;font-weight:700;cursor:pointer;text-decoration:none}
+.formation-booking-actions button:hover,.formation-booking-actions a:hover{background:#f0f7f2}
+.formation-booking-actions span{font-size:.82rem;color:#526359}
+.formation-admin-link{margin-top:24px}
+.formation-video-header{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.formation-video-header h1{font-size:clamp(1.7rem,3vw,2.5rem)}
+.formation-video-header p{color:#6b7b71}
+.formation-live-tag{white-space:nowrap;border-radius:999px;padding:8px 12px;background:#eaf5ee;color:#276443;font-size:.8rem;font-weight:800}
+.formation-video-safety{padding:12px 14px;background:#f8faf8;border:1px solid #e1e9e4;border-radius:10px;color:#596a5f;font-size:.87rem}
+.formation-room{border:1px solid #dce6df;border-radius:17px;padding:16px;background:#fff}
+.formation-room-stage{position:relative;min-height:310px;background:#14231b;border-radius:13px;overflow:hidden}
+.formation-video-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:9px;padding:10px}
+.formation-video-tile{min-height:210px;position:relative;overflow:hidden;border-radius:10px;background:#24392d}
+.formation-video-tile strong{position:absolute;z-index:1;left:10px;bottom:10px;color:white;background:#0008;padding:5px 8px;border-radius:7px;font-size:.82rem}
+.formation-video-tile video{width:100%;height:100%;min-height:210px;object-fit:cover}
+.formation-room-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#eef7f0;text-align:center;padding:20px}
+.formation-room-empty[hidden]{display:none}
+.formation-room-empty span{font-size:2rem}
+.formation-room-empty p{color:#c5d4ca;max-width:430px}
+.formation-room-status{padding:11px 4px;color:#56675c;font-size:.88rem}
+.formation-room-controls{display:flex;flex-wrap:wrap;gap:9px}
+.formation-control{border:1px solid #d7e2db;border-radius:10px;background:#fff;padding:10px 14px;color:#2d4b39;font:inherit;font-weight:700;cursor:pointer}
+.formation-control:disabled{opacity:.5;cursor:not-allowed}
+.formation-control-danger{color:#9b3030;border-color:#edd4d4}
+.formation-video-page{max-width:1100px}
+@media(max-width:900px){.formation-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}.formation-course-grid,.formation-session-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.formation-management-grid{grid-template-columns:1fr}.formation-hero{grid-template-columns:1fr}.formation-report form{grid-template-columns:1fr 1fr}.formation-report button{grid-column:1/-1}}
+@media(max-width:620px){.formation-page{padding:18px 13px 42px}.formation-hero{padding:22px 17px;gap:18px}.formation-highlights,.formation-course-grid,.formation-session-grid,.formation-detail-hero{grid-template-columns:1fr}.formation-filters{align-items:stretch;flex-direction:column}.formation-section-head{align-items:flex-start;flex-direction:column}.formation-lessons{margin-left:0}.formation-lesson{grid-template-columns:1fr;align-items:start;gap:8px}.formation-editor-lesson,.formation-form-grid{grid-template-columns:1fr}.formation-editor-lesson h4,.formation-editor-lesson label:nth-of-type(4){grid-column:auto}.formation-report form{grid-template-columns:1fr}.formation-admin-list>article{align-items:flex-start;flex-direction:column}.formation-video-header{align-items:flex-start;flex-direction:column}.formation-room-stage{min-height:260px}.formation-room-controls{display:grid;grid-template-columns:1fr 1fr}.formation-room-controls>*{width:100%}}

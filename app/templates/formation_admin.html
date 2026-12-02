@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titre %}Modération du centre de formation — MITARIDALA{% endblock %}
+{% block main_classe %}main-clair main-clair-pleine-largeur{% endblock %}
+{% block contenu %}
+<link rel="stylesheet" href="/static/formation.css?v={{ version_asset('formation.css') }}">
+<main class="formation-page">
+  <p class="formation-breadcrumb"><a href="/formation">Centre de formation</a> / Administration</p>
+  <div class="formation-section-head"><div><p class="formation-kicker">SUPERVISION</p><h1>Modération du centre</h1><p>Validation des parcours et traitement des signalements.</p></div><a href="/formation/gestion">Gestion des contenus →</a></div>
+  <section class="formation-management-list">
+    <div class="formation-section-head"><h2>Parcours à vérifier</h2><span>{{ cours_en_attente|length }}</span></div>
+    {% if cours_en_attente %}
+    <div class="formation-admin-list">
+      {% for item in cours_en_attente %}
+      <article><div><h3>{{ item.titre }}</h3><p>{{ item.categorie }} · {{ item.matiere or item.langue }} · Créé le {{ item.date_creation.strftime("%d/%m/%Y") }}</p><p>{{ item.description }}</p></div><div class="formation-booking-actions"><form method="post" action="/formation/admin/cours/{{ item.id }}/publier"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button type="submit">Publier</button></form><form method="post" action="/formation/admin/cours/{{ item.id }}/rejeter"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><input name="motif" maxlength="500" placeholder="Motif de refus"><button type="submit">Refuser / archiver</button></form></div></article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="formation-muted">Aucune proposition en attente.</p>{% endif %}
+  </section>
+  <section class="formation-management-list">
+    <div class="formation-section-head"><h2>Signalements ouverts</h2><span>{{ signalements|length }}</span></div>
+    {% if signalements %}
+    <div class="formation-admin-list">
+      {% for item in signalements %}
+      <article><div><h3>{{ item.motif }}</h3><p>Cible : {{ item.cible_type }} #{{ item.cible_id }} · Signalé le {{ item.date_creation.strftime("%d/%m/%Y %H:%M") }}</p><p>{{ item.details }}</p></div><form method="post" action="/formation/admin/signalements/{{ item.id }}/fermer"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button type="submit">Marquer examiné</button></form></article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="formation-muted">Aucun signalement en attente.</p>{% endif %}
+  </section>
+</main>
+{% endblock %}

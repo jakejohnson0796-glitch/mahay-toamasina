@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block titre %}{{ cours.titre }} — Centre de formation MITARIDALA{% endblock %}
+{% block main_classe %}main-clair main-clair-pleine-largeur{% endblock %}
+{% block contenu %}
+<link rel="stylesheet" href="/static/formation.css?v={{ version_asset('formation.css') }}">
+<main class="formation-page formation-detail">
+  <p class="formation-breadcrumb"><a href="/formation">Centre de formation</a> / {{ "Langues" if cours.categorie == "langue" else "Cours particuliers" }}</p>
+  <section class="formation-detail-hero">
+    <div>
+      <span class="formation-chip">{{ "Cours de langue" if cours.categorie == "langue" else "Cours par matière" }}</span>
+      <h1>{{ cours.titre }}</h1>
+      <p class="formation-course-sub">{{ cours.langue if cours.categorie == "langue" else cours.matiere }} · {{ cours.niveau }}</p>
+      <p class="formation-detail-description">{{ cours.description }}</p>
+      <p class="formation-course-sub">Proposé par {{ createur_nom }} · Accompagnement : {{ {"humain":"formateur humain","ia":"assistant IA","mixte":"formateur humain et IA"}.get(cours.mode_accompagnement, "personnalisé") }}</p>
+      {% if cours.objectifs %}<p class="formation-detail-objectifs"><strong>Objectifs :</strong> {{ cours.objectifs }}</p>{% endif %}
+      {% if utilisateur and utilisateur.role.value == "etudiant" and cours.statut == "publie" %}
+        {% if inscrit %}<span class="formation-enrolled">Tu es inscrit à ce parcours</span>
+        {% else %}<form method="post" action="/formation/cours/{{ cours.id }}/inscription"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-primary" type="submit">M'inscrire gratuitement</button></form>{% endif %}
+      {% elif not utilisateur %}<a class="formation-button formation-button-primary" href="/connexion">Se connecter pour s'inscrire</a>{% endif %}
+    </div>
+    <aside class="formation-assistant-card">
+      <span class="formation-assistant-icon">✨</span><h2>Besoin d'une explication ?</h2>
+      <p>Le tuteur IA de Mitaridala peut t'aider à comprendre une notion, préparer un exercice ou revoir une leçon.</p>
+      <a href="/tuteur">Ouvrir le tuteur IA →</a>
+    </aside>
+  </section>
+
+  {% if request.query_params.get("ok") %}<div class="formation-alert formation-alert-success" role="status">Ton inscription ou ta proposition a bien été enregistrée.</div>{% endif %}
+  {% if cours.statut != "publie" %}<div class="formation-alert">Ce parcours est en attente de validation. Il n'est pas visible dans le catalogue public.</div>{% endif %}
+
+  <section id="modules" class="formation-modules">
+    <div class="formation-section-head"><div><p class="formation-kicker">PARCOURS PÉDAGOGIQUE</p><h2>Modules et leçons</h2></div><span>{{ modules_avec_lecons|length }} module(s)</span></div>
+    {% if modules_avec_lecons %}
+      {% for bloc in modules_avec_lecons %}
+      <article class="formation-module">
+        <header><span class="formation-module-number">{{ "%02d"|format(loop.index) }}</span><div><h3>{{ bloc.module.titre }}</h3>{% if bloc.module.description %}<p>{{ bloc.module.description }}</p>{% endif %}</div></header>
+        {% if bloc.lecons %}
+        <div class="formation-lessons">
+          {% for lecon in bloc.lecons %}
+          <article class="formation-lesson" id="lecon-{{ lecon.id }}">
+            <div><span class="formation-lesson-type">{{ {"cours":"Leçon","exercice":"Exercice","conversation":"Conversation"}[lecon.type_activite] }}</span><h4>{{ lecon.titre }}</h4><p>{{ lecon.duree_minutes }} min</p></div>
+            <details><summary>Ouvrir le contenu</summary><div class="formation-lesson-content">{{ lecon.contenu }}</div></details>
+            {% if inscrit %}
+            <form method="post" action="/formation/lecons/{{ lecon.id }}/terminer"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-small" type="submit">Marquer comme terminée</button></form>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}<p class="formation-muted">Les leçons de ce module seront bientôt ajoutées.</p>{% endif %}
+      </article>
+      {% endfor %}
+    {% else %}
+      <div class="formation-empty"><h3>Les modules arrivent</h3><p>Le plan pédagogique de ce parcours sera affiché ici.</p></div>
+    {% endif %}
+    {% if peut_gerer %}
+    <section class="formation-editor">
+      <h3>Construire ce parcours</h3>
+      <form method="post" action="/formation/cours/{{ cours.id }}/modules" class="formation-form-grid">
+        <label>Nom du module<input name="titre" required maxlength="160" placeholder="Ex. Les bases et les notions clés"></label>
+        <label>Description<input name="description" maxlength="1200" placeholder="Ce que l'apprenant va travailler"></label>
+        <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-primary" type="submit">Ajouter un module</button>
+      </form>
+      {% for bloc in modules_avec_lecons %}
+      <form method="post" action="/formation/modules/{{ bloc.module.id }}/lecons" class="formation-editor-lesson">
+        <h4>Ajouter une leçon à « {{ bloc.module.titre }} »</h4>
+        <label>Titre<input name="titre" required maxlength="160"></label>
+        <label>Type<select name="type_activite"><option value="cours">Leçon</option><option value="exercice">Exercice</option><option value="conversation">Conversation</option></select></label>
+        <label>Durée (minutes)<input name="duree_minutes" type="number" min="5" max="180" value="20"></label>
+        <label>Contenu<textarea name="contenu" required minlength="20" maxlength="12000" rows="4" placeholder="Explique le contenu, ajoute des exemples ou les consignes de l'exercice."></textarea></label>
+        <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-secondary" type="submit">Ajouter la leçon</button>
+      </form>
+      {% endfor %}
+    </section>
+    {% endif %}
+  </section>
+
+  <section class="formation-sessions">
+    <div class="formation-section-head"><div><p class="formation-kicker">PRATIQUE EN DIRECT</p><h2>Séances à venir</h2></div></div>
+    {% if seances %}
+    <div class="formation-session-grid">
+      {% for seance in seances %}
+      <article class="formation-session-card">
+        <span class="formation-chip">{{ {"individuel":"Cours particulier","conversation":"Pratique de langue","groupe":"Petit groupe"}[seance.type_seance] }}</span>
+        <h3>{{ seance.titre }}</h3><p>{{ date_affichage(seance.debut_le) }} · {{ seance.duree_minutes }} min</p>
+        {% if seance.description %}<p>{{ seance.description }}</p>{% endif %}
+        {% if utilisateur and utilisateur.role.value == "etudiant" %}
+        <form method="post" action="/formation/seances/{{ seance.id }}/reserver"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-primary" type="submit">Demander une place</button></form>
+        {% else %}<span class="formation-muted">Connexion élève requise pour réserver</span>{% endif %}
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="formation-muted">Aucune séance planifiée pour le moment.</p>{% endif %}
+  </section>
+
+  {% if utilisateur and cours.statut == "publie" %}
+  <section class="formation-report">
+    <h2>Un problème avec ce parcours ?</h2>
+    <form method="post" action="/formation/signalement">
+      <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><input type="hidden" name="cible_type" value="cours"><input type="hidden" name="cible_id" value="{{ cours.id }}">
+      <label>Motif<input name="motif" required maxlength="120" placeholder="Décris brièvement le problème"></label>
+      <label>Détails facultatifs<textarea name="details" maxlength="1200" rows="2"></textarea></label>
+      <button class="formation-button formation-button-secondary" type="submit">Signaler ce parcours</button>
+    </form>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
