@@ -88,3 +88,36 @@ def test_session_overlap_prevents_same_tutor_double_booking():
 
 def test_all_live_practice_reservations_require_host_approval():
     assert formation_router._statut_reservation_initial() == "en_attente"
+
+
+def test_booking_and_approval_load_the_session_with_a_database_lock():
+    class QueryProbe:
+        statement = None
+
+        def exec(self, statement):
+            self.statement = statement
+            return self
+
+        def first(self):
+            return SimpleNamespace(id=9)
+
+    probe = QueryProbe()
+    assert formation_router._charger_seance_verrouillee(probe, 9).id == 9
+    assert probe.statement._for_update_arg is not None
+
+
+def test_tutor_schedule_creation_locks_the_owner_row():
+    class QueryProbe:
+        statement = None
+
+        def exec(self, statement):
+            self.statement = statement
+            return self
+
+        def one(self):
+            return SimpleNamespace(id=31)
+
+    probe = QueryProbe()
+    formation_router._verrouiller_formateur(probe, 31)
+    assert probe.statement._for_update_arg is not None
+
