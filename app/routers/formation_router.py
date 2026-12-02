@@ -621,7 +621,7 @@ def reserver_seance_formation(
 
     # Toutes les demandes, y compris les conversations de groupe, attendent
     # l'approbation explicite de l'hôte avant l'accès à la salle LiveKit.
-    statut = "en_attente"
+    statut = _statut_reservation_initial()
     if existant:
         existant.statut = statut
         existant.date_creation = datetime.utcnow()
