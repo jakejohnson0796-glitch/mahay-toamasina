@@ -15,7 +15,7 @@
       {% if cours.objectifs %}<p class="formation-detail-objectifs"><strong>Objectifs :</strong> {{ cours.objectifs }}</p>{% endif %}
       {% if utilisateur and utilisateur.role.value == "etudiant" and cours.statut == "publie" %}
         {% if inscrit %}<span class="formation-enrolled">Tu es inscrit à ce parcours</span>
-        {% else %}<form method="post" action="/formation/cours/{{ cours.id }}/inscription"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-primary" type="submit">M'inscrire gratuitement</button></form>{% endif %}
+        {% else %}<form method="post" action="/formation/cours/{{ cours.id }}/inscription"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-primary" type="submit">M'inscrire au parcours</button></form>{% endif %}
       {% elif not utilisateur %}<a class="formation-button formation-button-primary" href="/connexion">Se connecter pour s'inscrire</a>{% endif %}
     </div>
     <aside class="formation-assistant-card">

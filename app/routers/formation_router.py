@@ -104,6 +104,16 @@ def _date_locale_vers_utc(valeur: str) -> datetime:
     return date.astimezone(timezone.utc).replace(tzinfo=None)
 
 
+def _a_chevauchement(debut: datetime, duree_minutes: int, existantes) -> bool:
+    """Évite de planifier deux séances qui se chevauchent pour le même hôte."""
+    fin = debut + timedelta(minutes=duree_minutes)
+    return any(
+        seance.debut_le < fin
+        and seance.debut_le + timedelta(minutes=seance.duree_minutes) > debut
+        for seance in existantes
+    )
+
+
 def _date_affichage(valeur: datetime) -> str:
     """Formate les dates persistées en UTC pour les afficher à Madagascar."""
     utc = valeur.replace(tzinfo=timezone.utc) if valeur.tzinfo is None else valeur
@@ -518,6 +528,16 @@ def creer_seance_formation(
 
     duree_minutes = min(180, max(15, int(duree_minutes)))
     capacite = 1 if type_seance == "individuel" else min(12, max(2, int(capacite)))
+    existantes = session.exec(
+        select(FormationSeance).where(
+            FormationSeance.tuteur_id == utilisateur.id,
+            FormationSeance.statut == "ouverte",
+            FormationSeance.debut_le >= debut - timedelta(minutes=180),
+            FormationSeance.debut_le <= debut + timedelta(minutes=duree_minutes),
+        )
+    ).all()
+    if _a_chevauchement(debut, duree_minutes, existantes):
+        return _redirection_erreur("/formation/gestion", "chevauchement_horaire")
     seance = FormationSeance(
         cours_id=cours.id if cours else None,
         tuteur_id=utilisateur.id,

@@ -71,3 +71,17 @@ def test_contact_filter_blocks_external_contact_details():
     assert formation_router._CONTACT_INTERDIT.search("Écris-moi sur exemple@mail.com")
     assert formation_router._CONTACT_INTERDIT.search("Contact au 034 12 345 67")
     assert not formation_router._CONTACT_INTERDIT.search("Révision des fonctions et des dérivées")
+
+
+def test_session_overlap_prevents_same_tutor_double_booking():
+    existante = SimpleNamespace(
+        debut_le=datetime(2026, 12, 3, 7, 0),
+        duree_minutes=50,
+    )
+
+    assert formation_router._a_chevauchement(
+        datetime(2026, 12, 3, 7, 30), 25, [existante]
+    )
+    assert not formation_router._a_chevauchement(
+        datetime(2026, 12, 3, 7, 50), 25, [existante]
+    )
