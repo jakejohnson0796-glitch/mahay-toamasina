@@ -534,8 +534,14 @@ def test_les_references_famille_sont_anonymisables_lors_d_une_suppression_de_com
     assert 'action="revocation"' in admin_router
 
 
-def test_compte_responsable_est_cloisonne_aux_routes_famille_et_securite():
+def test_compte_responsable_est_cloisonne_aux_routes_famille_formation_et_securite():
     assert chemin_autorise_responsable("GET", "/famille", 42) is True
+    assert chemin_autorise_responsable("GET", "/formation", 42) is True
+    assert chemin_autorise_responsable("GET", "/formation/consentements", 42) is True
+    assert chemin_autorise_responsable("POST", "/formation/consentements/123/traiter", 42) is True
+    assert chemin_autorise_responsable("POST", "/formation/consentements/non-numerique/traiter", 42) is False
+    assert chemin_autorise_responsable("GET", "/formation/sessions", 42) is False
+    assert chemin_autorise_responsable("POST", "/formation/sessions/creer", 42) is False
     assert chemin_autorise_responsable("GET", "/securite", 42) is True
     assert chemin_autorise_responsable("POST", "/deconnexion", 42) is True
     assert chemin_autorise_responsable("POST", "/securite/2fa/demarrer", 42) is True
