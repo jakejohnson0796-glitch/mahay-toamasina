@@ -42,6 +42,12 @@
       <p>Aucun responsable légal vérifié n'est lié à ton compte. Passe par l'espace Famille ou contacte le support pour que l'administration vérifie le lien.</p>
       {% endif %}
       <a class="formation-button formation-button-secondary" href="/famille">Ouvrir l'espace Famille</a>
+      <p>Lorsque tu auras 18 ans, tu pourras demander une nouvelle vérification de majorité. Elle restera en attente jusqu'au contrôle administratif.</p>
+      <form method="post" action="/formation/protection/age" class="formation-form-stack">
+        <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}">
+        <input type="hidden" name="statut_age" value="majeur">
+        <button class="formation-button formation-button-secondary" type="submit">Demander la vérification de ma majorité</button>
+      </form>
     {% else %}
       <p>Déclare ton statut. La majorité ne donne pas immédiatement accès aux séances individuelles : l'administration doit la vérifier.</p>
     {% endif %}
