@@ -179,6 +179,14 @@ def semer_catalogue_initial(session: Session) -> int:
     if not administrateur:
         return 0
 
+    # Sérialise le seed entre les deux services Render qui partagent la base.
+    # Le verrou de ligne est gardé jusqu'au commit du catalogue.
+    session.exec(
+        select(Utilisateur)
+        .where(Utilisateur.id == administrateur.id)
+        .with_for_update()
+    ).one()
+
     ajoutes = 0
     for definition in CATALOGUE_INITIAL:
         existant = session.exec(
