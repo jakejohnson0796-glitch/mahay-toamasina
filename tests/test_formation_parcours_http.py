@@ -1,0 +1,557 @@
+"""Tests HTTP de bout en bout du parcours de protection et de réservation Formation.
+
+Ces tests utilisent une base SQLite jetable, les vraies routes FastAPI, les
+sessions de connexion et les jetons CSRF. Aucun compte ni aucune donnée de
+production n'est utilisé. LiveKit est simulé uniquement au niveau de la
+signature du jeton : les règles d'autorisation de la route restent réelles.
+"""
+import os
+import re
+import secrets
+import tempfile
+import unittest
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+from unittest.mock import patch
+
+# La base doit être choisie avant le premier import de app.*.
+_DB_FICHIER = tempfile.NamedTemporaryFile(suffix=".db", delete=False).name
+os.environ["DATABASE_URL"] = f"sqlite:///{_DB_FICHIER}"
+os.environ.setdefault(
+    "SESSION_SECRET_KEY",
+    "cle-de-test-formation-http-uniquement",
+)
+
+import pyotp  # noqa: E402
+from starlette.testclient import TestClient  # noqa: E402
+from sqlmodel import SQLModel, Session, select  # noqa: E402
+
+from app.auth import hacher_mot_de_passe  # noqa: E402
+from app.database import engine  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import LienResponsableEleve, RoleUtilisateur, Utilisateur  # noqa: E402
+from app.models_formation import (  # noqa: E402
+    FormationConsentementResponsable,
+    FormationEvenementSecurite,
+    FormationParticipant,
+    FormationProfilSecurite,
+    FormationSeance,
+)
+from app.totp_2fa import generer_secret_totp  # noqa: E402
+
+
+MOT_DE_PASSE = "MotDePasseTest123!"
+ZONE_MADAGASCAR = ZoneInfo("Indian/Antananarivo")
+
+
+def _jeton_csrf(client: TestClient) -> str:
+    """Récupère un jeton frais dans le vrai formulaire de connexion."""
+    page = client.get("/connexion")
+    assert page.status_code == 200
+    match = re.search(r'name="_csrf" value="([^"]+)"', page.text)
+    assert match, "Le formulaire de connexion ne contient pas de jeton CSRF."
+    return match.group(1)
+
+
+def _poster(client: TestClient, chemin: str, donnees: dict) :
+    payload = dict(donnees)
+    payload["_csrf"] = _jeton_csrf(client)
+    return client.post(chemin, data=payload, follow_redirects=False)
+
+
+def _creer_client_connecte(
+    nom: str,
+    role: RoleUtilisateur = RoleUtilisateur.ETUDIANT,
+    **champs,
+) -> TestClient:
+    """Crée un compte jetable puis ouvre une vraie session HTTP."""
+    telephone = "034" + str(secrets.randbelow(9_000_000) + 1_000_000)
+    secret_totp = None
+    attributs = dict(champs)
+
+    if role == RoleUtilisateur.ETUDIANT:
+        attributs.setdefault("profil_souhaite", "eleve")
+    elif role == RoleUtilisateur.PROFESSEUR:
+        attributs.setdefault("profil_souhaite", "professeur")
+        attributs.setdefault("statut_verification_enseignant", "approuve")
+    elif role == RoleUtilisateur.REPETITEUR:
+        attributs.setdefault("profil_souhaite", "repetiteur")
+        attributs.setdefault("statut_verification_repetiteur", "approuve")
+    elif role == RoleUtilisateur.RESPONSABLE:
+        attributs.setdefault("profil_souhaite", "responsable")
+        attributs.setdefault("statut_verification_responsable", "approuve")
+    elif role == RoleUtilisateur.ADMIN:
+        attributs.setdefault("profil_souhaite", "admin")
+        secret_totp = generer_secret_totp()
+        attributs["totp_secret"] = secret_totp
+        attributs["totp_active"] = True
+
+    with Session(engine) as session:
+        utilisateur = Utilisateur(
+            nom=nom,
+            telephone=telephone,
+            mot_de_passe_hash=hacher_mot_de_passe(MOT_DE_PASSE),
+            role=role,
+            **attributs,
+        )
+        session.add(utilisateur)
+        session.commit()
+        session.refresh(utilisateur)
+        utilisateur_id = utilisateur.id
+
+    client = TestClient(app)
+    page = client.get("/connexion")
+    jeton = re.search(r'name="_csrf" value="([^"]+)"', page.text).group(1)
+    connexion = client.post(
+        "/connexion",
+        data={
+            "telephone": telephone,
+            "mot_de_passe": MOT_DE_PASSE,
+            "_csrf": jeton,
+        },
+        follow_redirects=False,
+    )
+    assert connexion.status_code in (302, 303), (
+        f"Connexion échouée pour {role.value}: "
+        f"{connexion.status_code} {connexion.text[:250]}"
+    )
+
+    if role == RoleUtilisateur.ADMIN:
+        page_2fa = client.get("/connexion/2fa")
+        jeton_2fa = re.search(
+            r'name="_csrf" value="([^"]+)"', page_2fa.text
+        ).group(1)
+        verification = client.post(
+            "/connexion/2fa",
+            data={
+                "code": pyotp.TOTP(secret_totp).now(),
+                "methode": "totp",
+                "_csrf": jeton_2fa,
+            },
+            follow_redirects=False,
+        )
+        assert verification.status_code in (302, 303), (
+            "La vérification TOTP du compte administrateur a échoué."
+        )
+
+    client.utilisateur_id = utilisateur_id
+    return client
+
+
+def _date_locale_future(heures: int = 3) -> str:
+    return (
+        datetime.now(ZONE_MADAGASCAR) + timedelta(hours=heures)
+    ).strftime("%Y-%m-%dT%H:%M")
+
+
+def _declarer_majorite(client: TestClient) -> None:
+    reponse = _poster(
+        client,
+        "/formation/protection/age",
+        {"statut_age": "majeur"},
+    )
+    assert reponse.status_code == 303
+    assert "declaration_enregistree" in reponse.headers.get("location", "")
+
+
+def _verifier_majorite(admin: TestClient, utilisateur_id: int) -> None:
+    reponse = _poster(
+        admin,
+        f"/formation/admin/profils/{utilisateur_id}/verifier-majorite",
+        {},
+    )
+    assert reponse.status_code == 303, (
+        f"Validation de majorité refusée: {reponse.status_code} "
+        f"{reponse.headers.get('location', '')}"
+    )
+    with Session(engine) as session:
+        profil = session.get(FormationProfilSecurite, utilisateur_id)
+        assert profil is not None
+        assert profil.statut_age == "majeur_verifie"
+        assert profil.verifie_par_id == admin.utilisateur_id
+
+
+def _creer_seance_groupe(tuteur: TestClient, titre: str) -> int:
+    reponse = _poster(
+        tuteur,
+        "/formation/sessions/creer",
+        {
+            "titre": titre,
+            "description": "Séance de révision encadrée pour les tests.",
+            "cours_id": "",
+            "type_seance": "groupe",
+            "debut_local": _date_locale_future(),
+            "duree_minutes": "50",
+            "capacite": "3",
+        },
+    )
+    assert reponse.status_code == 303, (
+        f"Création de séance refusée: {reponse.headers.get('location', '')}"
+    )
+    assert "seance_creee" in reponse.headers.get("location", "")
+    with Session(engine) as session:
+        seance = session.exec(
+            select(FormationSeance).where(FormationSeance.titre == titre)
+        ).one()
+        return seance.id
+
+
+def _ajouter_lien_familial(
+    admin: TestClient,
+    responsable: TestClient,
+    eleve: TestClient,
+) -> int:
+    """Prépare le lien famille déjà contrôlé par l'administration."""
+    with Session(engine) as session:
+        lien = LienResponsableEleve(
+            responsable_id=responsable.utilisateur_id,
+            eleve_id=eleve.utilisateur_id,
+            type_lien="parent",
+            statut="actif",
+            verifie_par_id=admin.utilisateur_id,
+            date_verification=datetime.utcnow(),
+        )
+        session.add(lien)
+        session.commit()
+        session.refresh(lien)
+        return lien.id
+
+
+class TestFormationParcoursHTTP(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Déclenche une fois le vrai démarrage applicatif et la création des
+        # tables sur la base SQLite temporaire de ce processus de test.
+        with TestClient(app):
+            pass
+        SQLModel.metadata.create_all(engine)
+
+    def test_parcours_complet_mineur_responsable_tuteur_et_salle_livekit(self):
+        admin = _creer_client_connecte(
+            "Administrateur formation",
+            RoleUtilisateur.ADMIN,
+        )
+        tuteur = _creer_client_connecte(
+            "Tuteur formation",
+            RoleUtilisateur.PROFESSEUR,
+            demande_enseignant_le=datetime.utcnow(),
+            verification_enseignant_le=datetime.utcnow(),
+            verification_enseignant_par_id=admin.utilisateur_id,
+        )
+        responsable = _creer_client_connecte(
+            "Responsable légal",
+            RoleUtilisateur.RESPONSABLE,
+            demande_responsable_le=datetime.utcnow(),
+            verification_responsable_le=datetime.utcnow(),
+            verification_responsable_par_id=admin.utilisateur_id,
+        )
+        mineur = _creer_client_connecte("Élève mineur")
+        adulte = _creer_client_connecte("Élève majeur")
+
+        # Le formateur doit faire une déclaration, puis attendre le contrôle
+        # humain. Avant ce contrôle, la route réelle refuse la création vidéo.
+        _declarer_majorite(tuteur)
+        refus_creation = _poster(
+            tuteur,
+            "/formation/sessions/creer",
+            {
+                "titre": "Séance bloquée avant vérification",
+                "description": "",
+                "cours_id": "",
+                "type_seance": "groupe",
+                "debut_local": _date_locale_future(4),
+                "duree_minutes": "50",
+                "capacite": "3",
+            },
+        )
+        self.assertEqual(refus_creation.status_code, 303)
+        self.assertIn(
+            "majorite_hote_requise",
+            refus_creation.headers.get("location", ""),
+        )
+        _verifier_majorite(admin, tuteur.utilisateur_id)
+
+        seance_id = _creer_seance_groupe(
+            tuteur,
+            "Séance de sécurité en groupe",
+        )
+
+        # Une réservation sans déclaration d'âge est refusée.
+        sans_age = _poster(
+            mineur,
+            f"/formation/seances/{seance_id}/reserver",
+            {},
+        )
+        self.assertEqual(sans_age.status_code, 303)
+        self.assertIn("age_requis", sans_age.headers.get("location", ""))
+
+        # La déclaration de minorité ne collecte ni date de naissance ni pièce.
+        mineur_declare = _poster(
+            mineur,
+            "/formation/protection/age",
+            {"statut_age": "mineur"},
+        )
+        self.assertEqual(mineur_declare.status_code, 303)
+        with Session(engine) as session:
+            profil_mineur = session.get(
+                FormationProfilSecurite, mineur.utilisateur_id
+            )
+            self.assertEqual(profil_mineur.statut_age, "mineur")
+
+        # Sans relation famille validée, une réservation de groupe est bloquée.
+        sans_responsable = _poster(
+            mineur,
+            f"/formation/seances/{seance_id}/reserver",
+            {},
+        )
+        self.assertEqual(sans_responsable.status_code, 303)
+        self.assertIn(
+            "responsable_requis",
+            sans_responsable.headers.get("location", ""),
+        )
+
+        lien_id = _ajouter_lien_familial(admin, responsable, mineur)
+
+        # La demande existe, mais elle ne réserve pas encore la place et
+        # ne permet pas au formateur de confirmer sans accord parental.
+        demande = _poster(
+            mineur,
+            f"/formation/seances/{seance_id}/reserver",
+            {},
+        )
+        self.assertEqual(demande.status_code, 303)
+        self.assertIn(
+            "consentement_en_attente",
+            demande.headers.get("location", ""),
+        )
+        with Session(engine) as session:
+            consentement = session.exec(
+                select(FormationConsentementResponsable).where(
+                    FormationConsentementResponsable.seance_id == seance_id,
+                    FormationConsentementResponsable.eleve_id == mineur.utilisateur_id,
+                    FormationConsentementResponsable.responsable_id == responsable.utilisateur_id,
+                )
+            ).one()
+            participant_mineur = session.exec(
+                select(FormationParticipant).where(
+                    FormationParticipant.seance_id == seance_id,
+                    FormationParticipant.utilisateur_id == mineur.utilisateur_id,
+                )
+            ).one()
+            self.assertEqual(consentement.lien_id, lien_id)
+            self.assertEqual(consentement.statut, "en_attente")
+            self.assertEqual(participant_mineur.statut, "en_attente")
+
+        avant_accord = _poster(
+            tuteur,
+            f"/formation/seances/{seance_id}/participants/{participant_mineur.id}/traiter",
+            {"action": "confirme"},
+        )
+        self.assertEqual(avant_accord.status_code, 303)
+        self.assertIn(
+            "consentement_responsable_requis",
+            avant_accord.headers.get("location", ""),
+        )
+        with Session(engine) as session:
+            session.refresh(participant_mineur)
+            self.assertEqual(participant_mineur.statut, "en_attente")
+
+        # Le responsable ne voit et ne traite que la demande de l'enfant lié.
+        page_responsable = responsable.get("/formation/consentements")
+        self.assertEqual(page_responsable.status_code, 200)
+        self.assertIn("Séance de sécurité en groupe", page_responsable.text)
+
+        accord = _poster(
+            responsable,
+            f"/formation/consentements/{consentement.id}/traiter",
+            {"action": "accorde"},
+        )
+        self.assertEqual(accord.status_code, 303)
+        self.assertIn(
+            "consentement_enregistre",
+            accord.headers.get("location", ""),
+        )
+
+        # Un second apprenant majeur vérifié permet de satisfaire la règle
+        # des deux apprenants confirmés lorsqu'un mineur entre dans la salle.
+        _declarer_majorite(adulte)
+        _verifier_majorite(admin, adulte.utilisateur_id)
+        demande_adulte = _poster(
+            adulte,
+            f"/formation/seances/{seance_id}/reserver",
+            {},
+        )
+        self.assertEqual(demande_adulte.status_code, 303)
+        with Session(engine) as session:
+            participant_adulte = session.exec(
+                select(FormationParticipant).where(
+                    FormationParticipant.seance_id == seance_id,
+                    FormationParticipant.utilisateur_id == adulte.utilisateur_id,
+                )
+            ).one()
+            participant_mineur = session.exec(
+                select(FormationParticipant).where(
+                    FormationParticipant.seance_id == seance_id,
+                    FormationParticipant.utilisateur_id == mineur.utilisateur_id,
+                )
+            ).one()
+
+        for participant in (participant_mineur, participant_adulte):
+            confirmation = _poster(
+                tuteur,
+                f"/formation/seances/{seance_id}/participants/{participant.id}/traiter",
+                {"action": "confirme"},
+            )
+            self.assertEqual(confirmation.status_code, 303)
+            self.assertIn(
+                "reservation_traitee",
+                confirmation.headers.get("location", ""),
+            )
+
+        # On place la séance dans sa fenêtre autorisée pour tester la vraie
+        # route de salle sans attendre l'heure réelle d'une réservation.
+        with Session(engine) as session:
+            seance = session.get(FormationSeance, seance_id)
+            seance.debut_le = datetime.utcnow() - timedelta(minutes=5)
+            session.add(seance)
+            session.commit()
+
+        # Le fournisseur vidéo est simulé : authentification, consentement,
+        # approbation et contrôle du nombre d'apprenants restent exécutés.
+        with (
+            patch("app.routers.formation_router.livekit_configure", return_value=True),
+            patch(
+                "app.routers.formation_router.generer_jeton_salle",
+                return_value="jeton-livekit-test",
+            ),
+        ):
+            salle_mineur = mineur.get(
+                f"/formation/seances/{seance_id}/salle"
+            )
+            self.assertEqual(salle_mineur.status_code, 200)
+            self.assertIn('data-token="jeton-livekit-test"', salle_mineur.text)
+            self.assertIn('data-host="false"', salle_mineur.text)
+
+            salle_tuteur = tuteur.get(
+                f"/formation/seances/{seance_id}/salle"
+            )
+            self.assertEqual(salle_tuteur.status_code, 200)
+            self.assertIn('data-host="true"', salle_tuteur.text)
+
+        # Une fois la séance commencée, le retrait de consentement est refusé :
+        # il ne peut pas donner l'impression d'interrompre une salle en direct.
+        retrait_tardif = _poster(
+            responsable,
+            f"/formation/consentements/{consentement.id}/traiter",
+            {"action": "retire"},
+        )
+        self.assertEqual(retrait_tardif.status_code, 303)
+        self.assertIn(
+            "lien_invalide",
+            retrait_tardif.headers.get("location", ""),
+        )
+        with Session(engine) as session:
+            consentement_final = session.get(
+                FormationConsentementResponsable, consentement.id
+            )
+            participant_final = session.get(
+                FormationParticipant, participant_mineur.id
+            )
+            self.assertEqual(consentement_final.statut, "accorde")
+            self.assertEqual(participant_final.statut, "confirme")
+            evenements = session.exec(
+                select(FormationEvenementSecurite).where(
+                    FormationEvenementSecurite.seance_id == seance_id
+                )
+            ).all()
+            self.assertTrue(
+                any(e.action == "consentement_accorde" for e in evenements)
+            )
+
+    def test_refus_du_responsable_annule_la_demande_et_cree_un_audit(self):
+        admin = _creer_client_connecte(
+            "Administrateur refus",
+            RoleUtilisateur.ADMIN,
+        )
+        tuteur = _creer_client_connecte(
+            "Tuteur refus",
+            RoleUtilisateur.PROFESSEUR,
+            demande_enseignant_le=datetime.utcnow(),
+            verification_enseignant_le=datetime.utcnow(),
+            verification_enseignant_par_id=admin.utilisateur_id,
+        )
+        responsable = _creer_client_connecte(
+            "Responsable refus",
+            RoleUtilisateur.RESPONSABLE,
+            demande_responsable_le=datetime.utcnow(),
+            verification_responsable_le=datetime.utcnow(),
+            verification_responsable_par_id=admin.utilisateur_id,
+        )
+        eleve = _creer_client_connecte("Élève refus")
+
+        _declarer_majorite(tuteur)
+        _verifier_majorite(admin, tuteur.utilisateur_id)
+        seance_id = _creer_seance_groupe(tuteur, "Séance refus parental")
+        _poster(eleve, "/formation/protection/age", {"statut_age": "mineur"})
+        _ajouter_lien_familial(admin, responsable, eleve)
+
+        reservation = _poster(
+            eleve,
+            f"/formation/seances/{seance_id}/reserver",
+            {},
+        )
+        self.assertEqual(reservation.status_code, 303)
+        with Session(engine) as session:
+            consentement = session.exec(
+                select(FormationConsentementResponsable).where(
+                    FormationConsentementResponsable.seance_id == seance_id,
+                    FormationConsentementResponsable.eleve_id == eleve.utilisateur_id,
+                )
+            ).one()
+            participant = session.exec(
+                select(FormationParticipant).where(
+                    FormationParticipant.seance_id == seance_id,
+                    FormationParticipant.utilisateur_id == eleve.utilisateur_id,
+                )
+            ).one()
+
+        refus = _poster(
+            responsable,
+            f"/formation/consentements/{consentement.id}/traiter",
+            {"action": "refuse"},
+        )
+        self.assertEqual(refus.status_code, 303)
+        with Session(engine) as session:
+            consentement_final = session.get(
+                FormationConsentementResponsable, consentement.id
+            )
+            participant_final = session.get(
+                FormationParticipant, participant.id
+            )
+            evenement = session.exec(
+                select(FormationEvenementSecurite).where(
+                    FormationEvenementSecurite.seance_id == seance_id,
+                    FormationEvenementSecurite.action == "consentement_refuse",
+                )
+            ).first()
+            self.assertEqual(consentement_final.statut, "refuse")
+            self.assertEqual(participant_final.statut, "refuse")
+            self.assertIsNotNone(evenement)
+            self.assertEqual(evenement.acteur_id, responsable.utilisateur_id)
+
+    def test_ecriture_declaration_age_sans_csrf_est_rejetee(self):
+        eleve = _creer_client_connecte("Élève sans CSRF")
+        reponse = eleve.post(
+            "/formation/protection/age",
+            data={"statut_age": "mineur"},
+            follow_redirects=False,
+        )
+        self.assertEqual(reponse.status_code, 403)
+        with Session(engine) as session:
+            self.assertIsNone(
+                session.get(FormationProfilSecurite, eleve.utilisateur_id)
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
