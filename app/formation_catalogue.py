@@ -274,9 +274,9 @@ B: I study ______.
 A: Nice to meet you.
 B: Nice to meet you too.
 Written exercise: write four lines introducing an imaginary student from Madagascar. Use a name, a town and a school subject.
-Model answer:
+Correction (modèle de réponse possible):
 Hello. My name is Lova. I am from Toamasina. I study English and mathematics. Nice to meet you.
-Assessment guide (4 points): greeting (1), name and origin (1), study sentence (1), clear punctuation and polite ending (1). Answers may vary.""", "exercice", 25),
+Assessment guide (4 points): greeting (1), name and origin (1), study sentence (1), clear punctuation and polite ending (1). Answers may vary; other correct answers are accepted.""", "exercice", 25),
                 ),
             },
             {
