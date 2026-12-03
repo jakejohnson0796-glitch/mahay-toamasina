@@ -768,9 +768,8 @@ def creer_seance_formation(
         return RedirectResponse("/connexion", status_code=303)
     if not (_est_formateur(utilisateur) or _est_admin(utilisateur)):
         return RedirectResponse("/formation", status_code=303)
-    if _est_formateur(utilisateur) and not _est_admin(utilisateur):
-        if not _age_autorise_animation(_statut_age(session, utilisateur.id)):
-            return RedirectResponse("/formation/protection?erreur=majorite_hote_requise", status_code=303)
+    if not _age_autorise_animation(_statut_age(session, utilisateur.id)):
+        return RedirectResponse("/formation/protection?erreur=majorite_hote_requise", status_code=303)
     titre = _nettoyer(titre, 160)
     description = _nettoyer(description, 1600)
     if len(titre) < 4 or type_seance not in _TYPES_SEANCE:
@@ -1019,7 +1018,7 @@ def salle_formation(
         return RedirectResponse("/formation?erreur=acces_refuse", status_code=303)
 
     statut_age_utilisateur = _statut_age(session, utilisateur.id)
-    if est_animateur and _est_formateur(utilisateur) and not _age_autorise_animation(statut_age_utilisateur):
+    if est_animateur and not _age_autorise_animation(statut_age_utilisateur):
         return RedirectResponse("/formation/protection?erreur=majorite_hote_requise", status_code=303)
     if not est_animateur and statut_age_utilisateur not in {"mineur", "majeur_verifie"}:
         return RedirectResponse("/formation/protection?erreur=age_requis", status_code=303)
@@ -1159,9 +1158,10 @@ def declarer_age_formation(
     if not utilisateur:
         return RedirectResponse("/connexion", status_code=303)
     est_formateur = _est_formateur(utilisateur)
-    if not (_est_apprenant(utilisateur) or est_formateur) or statut_age not in {"mineur", "majeur"}:
+    est_admin = _est_admin(utilisateur)
+    if not (_est_apprenant(utilisateur) or est_formateur or est_admin) or statut_age not in {"mineur", "majeur"}:
         return RedirectResponse("/formation/protection?erreur=declaration_invalide", status_code=303)
-    if est_formateur and statut_age != "majeur":
+    if (est_formateur or est_admin) and statut_age != "majeur":
         return RedirectResponse("/formation/protection?erreur=formateur_majeur_requis", status_code=303)
 
     profil = session.get(FormationProfilSecurite, utilisateur.id)
@@ -1271,7 +1271,7 @@ def traiter_consentement_formation(
         or lien.eleve_id != consentement.eleve_id
         or not seance
         or seance.statut != "ouverte"
-        or (action in {"accorde", "refuse"} and seance.debut_le <= datetime.utcnow())
+        or (action in {"accorde", "refuse", "retire"} and seance.debut_le <= datetime.utcnow())
     ):
         return RedirectResponse("/formation/consentements?erreur=lien_invalide", status_code=303)
 
