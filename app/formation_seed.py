@@ -4,6 +4,7 @@ Ces supports sont des bases éditoriales générales : ils ne sont pas présent�
 comme des programmes officiels malgaches et restent en attente de revue admin.
 Le seed est idempotent grâce à FormationCours.code_catalogue.
 """
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from .models import RoleUtilisateur, Utilisateur
@@ -229,5 +230,12 @@ def semer_catalogue_initial(session: Session) -> int:
         ajoutes += 1
 
     if ajoutes:
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError:
+            # Les deux services Render peuvent initialiser la même base au
+            # même moment. L'index unique code_catalogue arbitre la course ;
+            # la seconde initialisation ne doit pas faire échouer /ready.
+            session.rollback()
+            return 0
     return ajoutes
