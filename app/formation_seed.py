@@ -43,11 +43,11 @@ def _appliquer_definition(session: Session, cours: FormationCours, definition: d
         .where(FormationModule.cours_id == cours.id)
         .order_by(FormationModule.ordre, FormationModule.id)
     ).all()
+    modules_par_ordre = {module.ordre: module for module in modules_existants}
 
     for ordre_module, definition_module in enumerate(definition["modules"], start=1):
-        if ordre_module <= len(modules_existants):
-            module = modules_existants[ordre_module - 1]
-        else:
+        module = modules_par_ordre.get(ordre_module)
+        if module is None:
             module = FormationModule(
                 cours_id=cours.id,
                 titre=definition_module["titre"],
@@ -56,7 +56,7 @@ def _appliquer_definition(session: Session, cours: FormationCours, definition: d
             )
             session.add(module)
             session.flush()
-            modules_existants.append(module)
+            modules_par_ordre[ordre_module] = module
             modifie = True
 
         for champ in ("titre", "description"):
@@ -70,13 +70,13 @@ def _appliquer_definition(session: Session, cours: FormationCours, definition: d
             .where(FormationLecon.module_id == module.id)
             .order_by(FormationLecon.ordre, FormationLecon.id)
         ).all()
+        lecons_par_ordre = {lecon.ordre: lecon for lecon in lecons_existantes}
 
         for ordre_lecon, (titre, contenu, type_activite, duree) in enumerate(
             definition_module["lecons"], start=1
         ):
-            if ordre_lecon <= len(lecons_existantes):
-                lecon = lecons_existantes[ordre_lecon - 1]
-            else:
+            lecon = lecons_par_ordre.get(ordre_lecon)
+            if lecon is None:
                 lecon = FormationLecon(
                     module_id=module.id,
                     titre=titre,
@@ -86,7 +86,7 @@ def _appliquer_definition(session: Session, cours: FormationCours, definition: d
                     ordre=ordre_lecon,
                 )
                 session.add(lecon)
-                lecons_existantes.append(lecon)
+                lecons_par_ordre[ordre_lecon] = lecon
                 modifie = True
                 continue
 
