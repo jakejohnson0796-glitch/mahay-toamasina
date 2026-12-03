@@ -908,12 +908,23 @@ def reserver_seance_formation(
                     )
                 )
 
-    places_reservees = int(session.exec(
-        select(func.count()).select_from(FormationParticipant).where(
+    participants_existants = session.exec(
+        select(FormationParticipant, Utilisateur)
+        .join(Utilisateur, Utilisateur.id == FormationParticipant.utilisateur_id)
+        .where(
             FormationParticipant.seance_id == seance.id,
             FormationParticipant.statut.in_(("en_attente", "confirme")),
         )
-    ).one() or 0)
+    ).all()
+    # Une demande mineure sans accord parental ne bloque pas une place :
+    # elle ne devient réservée qu'après consentement vérifié.
+    places_reservees = sum(
+        1
+        for participant, eleve in participants_existants
+        if participant.statut == "confirme"
+        or _statut_age(session, eleve.id) != "mineur"
+        or _consentement_mineur_ok(session, seance.id, eleve.id)
+    )
     if places_reservees >= seance.capacite:
         return RedirectResponse("/formation?erreur=seance_complete", status_code=303)
 
@@ -1260,6 +1271,7 @@ def traiter_consentement_formation(
         or lien.eleve_id != consentement.eleve_id
         or not seance
         or seance.statut != "ouverte"
+        or (action in {"accorde", "refuse"} and seance.debut_le <= datetime.utcnow())
     ):
         return RedirectResponse("/formation/consentements?erreur=lien_invalide", status_code=303)
 
