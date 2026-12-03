@@ -151,3 +151,15 @@ def test_contextual_ai_source_fields_are_available_on_tutor_sessions():
     assert "formation_cours_id" in SessionTuteur.__table__.columns
     assert "formation_lecon_id" in SessionTuteur.__table__.columns
 
+def test_starter_catalogue_contains_five_reviewable_general_learning_paths():
+    from app.formation_seed import CATALOGUE_INITIAL
+
+    codes = [item["code"] for item in CATALOGUE_INITIAL]
+    assert len(CATALOGUE_INITIAL) == 5
+    assert len(set(codes)) == len(codes)
+    assert any(item["matiere"] == "Mathématiques" for item in CATALOGUE_INITIAL if "matiere" in item)
+    assert any(item["langue"] == "Anglais" for item in CATALOGUE_INITIAL if "langue" in item)
+    for item in CATALOGUE_INITIAL:
+        assert item["modules"]
+        assert all(module["lecons"] for module in item["modules"])
+
