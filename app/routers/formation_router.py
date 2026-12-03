@@ -330,7 +330,7 @@ def gestion_formation(request: Request, session: Session = Depends(get_session))
     seances = session.exec(requete_seances.order_by(FormationSeance.debut_le.desc()).limit(50)).all()
     inscriptions_en_attente = {}
     for seance in seances:
-        inscriptions_en_attente[seance.id] = session.exec(
+        demandes = session.exec(
             select(FormationParticipant, Utilisateur)
             .join(Utilisateur, Utilisateur.id == FormationParticipant.utilisateur_id)
             .where(
@@ -339,6 +339,12 @@ def gestion_formation(request: Request, session: Session = Depends(get_session))
             )
             .order_by(FormationParticipant.date_creation)
         ).all()
+        inscriptions_en_attente[seance.id] = [
+            (participant, eleve)
+            for participant, eleve in demandes
+            if _statut_age(session, eleve.id) != "mineur"
+            or _consentement_mineur_ok(session, seance.id, eleve.id)
+        ]
     return templates.TemplateResponse(
         request,
         "formation_gestion.html",
@@ -821,6 +827,20 @@ def reserver_seance_formation(
     seance = _charger_seance_verrouillee(session, seance_id)
     if not seance or seance.statut != "ouverte" or seance.debut_le <= datetime.utcnow():
         return RedirectResponse("/formation?erreur=seance_indisponible", status_code=303)
+    statut_age = _statut_age(session, utilisateur.id)
+    if statut_age == "a_declarer":
+        return RedirectResponse("/formation/protection?erreur=age_requis", status_code=303)
+    if statut_age == "majorite_en_attente":
+        return RedirectResponse("/formation/protection?erreur=majorite_en_attente", status_code=303)
+    if statut_age not in {"mineur", "majeur_verifie"}:
+        return RedirectResponse("/formation/protection?erreur=age_non_verifie", status_code=303)
+    liens_responsables = []
+    if statut_age == "mineur":
+        if seance.type_seance == "individuel" or seance.capacite < 2:
+            return RedirectResponse("/formation?erreur=mineur_groupe_uniquement", status_code=303)
+        liens_responsables = _responsables_verifies(session, utilisateur.id)
+        if not liens_responsables:
+            return RedirectResponse("/formation/protection?erreur=responsable_requis", status_code=303)
     if seance.tuteur_id == utilisateur.id:
         return RedirectResponse("/formation?erreur=reservation_impossible", status_code=303)
     if seance.cours_id:
@@ -842,6 +862,38 @@ def reserver_seance_formation(
     ).first()
     if existant and existant.statut in {"en_attente", "confirme"}:
         return RedirectResponse("/formation?ok=reservation_existante", status_code=303)
+
+    if statut_age == "mineur":
+        for lien, responsable in liens_responsables:
+            consentement = session.exec(
+                select(FormationConsentementResponsable).where(
+                    FormationConsentementResponsable.seance_id == seance.id,
+                    FormationConsentementResponsable.eleve_id == utilisateur.id,
+                    FormationConsentementResponsable.responsable_id == responsable.id,
+                )
+            ).first()
+            if consentement:
+                if (
+                    consentement.lien_id != lien.id
+                    or consentement.version_consentement != _VERSION_CONSENTEMENT
+                    or consentement.statut in {"refuse", "retire"}
+                ):
+                    consentement.lien_id = lien.id
+                    consentement.statut = "en_attente"
+                    consentement.version_consentement = _VERSION_CONSENTEMENT
+                    consentement.date_modification = datetime.utcnow()
+                    session.add(consentement)
+            else:
+                session.add(
+                    FormationConsentementResponsable(
+                        seance_id=seance.id,
+                        eleve_id=utilisateur.id,
+                        responsable_id=responsable.id,
+                        lien_id=lien.id,
+                        statut="en_attente",
+                        version_consentement=_VERSION_CONSENTEMENT,
+                    )
+                )
 
     places_reservees = int(session.exec(
         select(func.count()).select_from(FormationParticipant).where(
@@ -892,6 +944,13 @@ def traiter_reservation_formation(
     if action not in {"confirme", "refuse"} or participant.statut != "en_attente":
         return RedirectResponse("/formation/gestion", status_code=303)
 
+    profil_age_participant = _statut_age(session, participant.utilisateur_id)
+    if profil_age_participant == "mineur":
+        if seance.type_seance == "individuel":
+            return _redirection_erreur("/formation/gestion", "mineur_groupe_uniquement")
+        if not _consentement_mineur_ok(session, seance.id, participant.utilisateur_id):
+            return _redirection_erreur("/formation/gestion", "consentement_responsable_requis")
+
     if action == "confirme":
         confirmes = int(session.exec(
             select(func.count()).select_from(FormationParticipant).where(
@@ -932,6 +991,32 @@ def salle_formation(
     ).first()
     if not est_animateur and not participant:
         return RedirectResponse("/formation?erreur=acces_refuse", status_code=303)
+
+    statut_age_utilisateur = _statut_age(session, utilisateur.id)
+    if not est_animateur and statut_age_utilisateur not in {"mineur", "majeur_verifie"}:
+        return RedirectResponse("/formation/protection?erreur=age_requis", status_code=303)
+    if not est_animateur and statut_age_utilisateur == "mineur":
+        if seance.type_seance == "individuel" or not _consentement_mineur_ok(session, seance.id, utilisateur.id):
+            return RedirectResponse("/formation?erreur=consentement_responsable_requis", status_code=303)
+
+    participants_confirmes = session.exec(
+        select(FormationParticipant).where(
+            FormationParticipant.seance_id == seance.id,
+            FormationParticipant.statut == "confirme",
+        )
+    ).all()
+    mineurs_confirmes = [
+        item for item in participants_confirmes
+        if _statut_age(session, item.utilisateur_id) == "mineur"
+    ]
+    if mineurs_confirmes:
+        if seance.type_seance == "individuel" or _nombre_apprenants_confirmes(session, seance.id) < 2:
+            return RedirectResponse("/formation?erreur=seance_groupe_non_suffisante", status_code=303)
+        if any(
+            not _consentement_mineur_ok(session, seance.id, item.utilisateur_id)
+            for item in mineurs_confirmes
+        ):
+            return RedirectResponse("/formation?erreur=consentement_responsable_requis", status_code=303)
 
     maintenant = datetime.utcnow()
     fin = seance.debut_le + timedelta(minutes=seance.duree_minutes + 30)
@@ -1244,6 +1329,13 @@ def admin_formation(request: Request, session: Session = Depends(get_session)):
         .order_by(FormationSignalement.date_creation)
         .limit(100)
     ).all()
+    majorites_en_attente = session.exec(
+        select(FormationProfilSecurite, Utilisateur)
+        .join(Utilisateur, Utilisateur.id == FormationProfilSecurite.utilisateur_id)
+        .where(FormationProfilSecurite.statut_age == "majorite_en_attente")
+        .order_by(FormationProfilSecurite.date_declaration)
+        .limit(100)
+    ).all()
     return templates.TemplateResponse(
         request,
         "formation_admin.html",
@@ -1251,6 +1343,7 @@ def admin_formation(request: Request, session: Session = Depends(get_session)):
             "utilisateur": utilisateur,
             "cours_en_attente": cours_en_attente,
             "signalements": signalements,
+            "majorites_en_attente": majorites_en_attente,
         },
     )
 
