@@ -31,6 +31,7 @@ from .force_password_change import ForcePasswordChangeMiddleware
 from .production_guard import valider_configuration_production
 from .seed_faq import peupler_faq_initiale
 from .admin_init import assurer_compte_admin
+from .formation_seed import semer_catalogue_initial
 from .cercles_referentiel import assurer_cercles_referentiel
 from .cercles_scolaires import assurer_cercles_scolaires
 from .referentiel_reconciliation import reconcilier
@@ -442,6 +443,10 @@ def _initialiser_donnees_apres_demarrage() -> None:
         )
         _executer_etape_initialisation(
             "compte_admin", lambda: assurer_compte_admin(session)
+        )
+        _executer_etape_initialisation(
+            "catalogue_formation",
+            lambda: semer_catalogue_initial(session),
         )
         # Apres assurer_compte_admin : un cercle genere automatiquement a
         # besoin d'un createur_id valide (voir cercles_referentiel.py).

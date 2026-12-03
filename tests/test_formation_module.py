@@ -4,10 +4,13 @@ from types import SimpleNamespace
 
 from app.models import RoleUtilisateur
 from app.models_formation import (
+    FormationConsentementResponsable,
     FormationCours,
+    FormationEvenementSecurite,
     FormationLecon,
     FormationModule,
     FormationParticipant,
+    FormationProfilSecurite,
     FormationSeance,
 )
 from app.routers import formation_router
@@ -120,4 +123,43 @@ def test_tutor_schedule_creation_locks_the_owner_row():
     probe = QueryProbe()
     formation_router._verrouiller_formateur(probe, 31)
     assert probe.statement._for_update_arg is not None
+
+def test_minor_accounts_can_only_request_group_practice():
+    assert not formation_router._age_autorise_reservation("mineur", "individuel")
+    assert formation_router._age_autorise_reservation("mineur", "conversation")
+    assert formation_router._age_autorise_reservation("mineur", "groupe")
+    assert not formation_router._age_autorise_reservation("a_declarer", "groupe")
+    assert not formation_router._age_autorise_reservation("majorite_en_attente", "individuel")
+
+
+def test_only_manually_verified_adults_can_create_or_host_live_sessions():
+    assert formation_router._age_autorise_animation("majeur_verifie")
+    assert not formation_router._age_autorise_animation("majorite_en_attente")
+    assert not formation_router._age_autorise_animation("mineur")
+    assert not formation_router._age_autorise_animation("a_declarer")
+
+
+def test_child_safety_and_guardian_consent_have_separate_auditable_tables():
+    assert FormationProfilSecurite.__tablename__ == "formation_profil_securite"
+    assert FormationConsentementResponsable.__tablename__ == "formation_consentement_responsable"
+    assert FormationEvenementSecurite.__tablename__ == "formation_evenement_securite"
+
+
+def test_contextual_ai_source_fields_are_available_on_tutor_sessions():
+    from app.models import SessionTuteur
+
+    assert "formation_cours_id" in SessionTuteur.__table__.columns
+    assert "formation_lecon_id" in SessionTuteur.__table__.columns
+
+def test_starter_catalogue_contains_five_reviewable_general_learning_paths():
+    from app.formation_seed import CATALOGUE_INITIAL
+
+    codes = [item["code"] for item in CATALOGUE_INITIAL]
+    assert len(CATALOGUE_INITIAL) == 5
+    assert len(set(codes)) == len(codes)
+    assert any(item["matiere"] == "Mathématiques" for item in CATALOGUE_INITIAL if "matiere" in item)
+    assert any(item["langue"] == "Anglais" for item in CATALOGUE_INITIAL if "langue" in item)
+    for item in CATALOGUE_INITIAL:
+        assert item["modules"]
+        assert all(module["lecons"] for module in item["modules"])
 

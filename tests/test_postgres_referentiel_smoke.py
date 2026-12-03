@@ -974,7 +974,7 @@ def test_postgres_concurrent_alembic_upgrades_are_serialized():
         revision = connection.execute(
             text("SELECT version_num FROM public.alembic_version")
         ).scalar_one()
-    assert revision == "g9d4b1e7c2a5", (
+    assert revision == "h4b8e2c6f0a9", (
         "Le test concurrent doit démarrer sur la tête actuelle du graphe Alembic, incluant le centre de formation autonome."
     )
 
@@ -1027,7 +1027,7 @@ def test_postgres_concurrent_alembic_upgrades_are_serialized():
         revision_apres_render = connection.execute(
             text("SELECT version_num FROM public.alembic_version")
         ).scalar_one()
-    assert revision_apres_render == "g9d4b1e7c2a5"
+    assert revision_apres_render == "h4b8e2c6f0a9"
 
     # Retourne ensuite à un parent commun afin de tester la réapplication
     # concurrente des migrations sur deux connexions indépendantes.
@@ -1086,7 +1086,7 @@ def test_postgres_concurrent_alembic_upgrades_are_serialized():
             )
         ).scalar_one()
 
-    assert revision == "g9d4b1e7c2a5"
+    assert revision == "h4b8e2c6f0a9"
     assert index_count == 48
     assert institution_index_count == 1
 
@@ -1708,3 +1708,51 @@ def test_postgres_harmonisation_lecons_rls_et_snapshots_immutables():
 
     assert contribution_triggers == 2
     assert version_triggers == 3
+
+@pytest.mark.skipif(
+    not os.environ.get("DATABASE_URL", "").startswith(
+        ("postgresql://", "postgresql+psycopg2://")
+    ),
+    reason="Contrat RLS réservé à PostgreSQL",
+)
+def test_postgres_formation_child_safety_tables_are_rls_protected():
+    from sqlalchemy import text
+    from app.database import engine
+
+    expected = {
+        "formation_profil_securite",
+        "formation_consentement_responsable",
+        "formation_evenement_securite",
+    }
+    with engine.connect() as connection:
+        rows = connection.execute(
+            text(
+                "SELECT c.relname, c.relrowsecurity, "
+                "has_table_privilege('anon', 'public.' || c.relname, 'SELECT') AS anon_select, "
+                "has_table_privilege('authenticated', 'public.' || c.relname, 'SELECT') AS authenticated_select, "
+                "has_table_privilege('service_role', 'public.' || c.relname, 'SELECT') AS service_role_select "
+                "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE n.nspname = 'public' AND c.relname = ANY(:tables)"
+            ),
+            {"tables": sorted(expected)},
+        ).all()
+    actual = {row.relname: row for row in rows}
+    assert set(actual) == expected
+    assert all(row.relrowsecurity for row in actual.values())
+    assert all(not row.anon_select for row in actual.values())
+    assert all(not row.authenticated_select for row in actual.values())
+    assert all(row.service_role_select for row in actual.values())
+
+    with engine.connect() as connection:
+        tutor_columns = {
+            row.column_name
+            for row in connection.execute(
+                text(
+                    "SELECT column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'public' AND table_name = 'sessiontuteur'"
+                )
+            ).all()
+        }
+    assert {"formation_cours_id", "formation_lecon_id"}.issubset(tutor_columns)
+
+

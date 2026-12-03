@@ -33,6 +33,8 @@ class FormationCours(SQLModel, table=True):
     verifie_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
     date_creation: datetime = Field(default_factory=datetime.utcnow)
     date_publication: Optional[datetime] = None
+    # Identifiant stable des parcours d’amorçage éditoriaux, nullable pour les contenus créés par les formateurs.
+    code_catalogue: Optional[str] = Field(default=None, max_length=80, unique=True, index=True)
 
 
 class FormationModule(SQLModel, table=True):
@@ -153,3 +155,70 @@ class FormationSignalement(SQLModel, table=True):
     traite_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
     date_creation: datetime = Field(default_factory=datetime.utcnow)
     date_traitement: Optional[datetime] = None
+
+
+class FormationProfilSecurite(SQLModel, table=True):
+    """Déclaration minimale d'âge et vérification de majorité, sans date de naissance."""
+    __tablename__ = "formation_profil_securite"
+    __table_args__ = (
+        CheckConstraint(
+            "statut_age IN ('a_declarer', 'mineur', 'majorite_en_attente', 'majeur_verifie')",
+            name="ck_formation_profil_securite_statut_age",
+        ),
+    )
+
+    utilisateur_id: int = Field(foreign_key="utilisateur.id", primary_key=True)
+    statut_age: str = Field(default="a_declarer", max_length=24, index=True)
+    date_declaration: Optional[datetime] = None
+    verifie_par_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id")
+    date_verification: Optional[datetime] = None
+    date_creation: datetime = Field(default_factory=datetime.utcnow)
+    date_modification: datetime = Field(default_factory=datetime.utcnow)
+
+
+class FormationConsentementResponsable(SQLModel, table=True):
+    """Accord séparé d'un responsable lié et validé pour une séance donnée."""
+    __tablename__ = "formation_consentement_responsable"
+    __table_args__ = (
+        UniqueConstraint(
+            "seance_id", "eleve_id", "responsable_id",
+            name="uq_formation_consentement_seance_eleve_responsable",
+        ),
+        CheckConstraint(
+            "statut IN ('en_attente', 'accorde', 'refuse', 'retire')",
+            name="ck_formation_consentement_responsable_statut",
+        ),
+        Index("ix_formation_consentement_seance_statut", "seance_id", "statut"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    seance_id: int = Field(foreign_key="formation_seance.id", index=True)
+    eleve_id: int = Field(foreign_key="utilisateur.id", index=True)
+    responsable_id: int = Field(foreign_key="utilisateur.id", index=True)
+    lien_id: int = Field(foreign_key="lienresponsableeleve.id", index=True)
+    statut: str = Field(default="en_attente", max_length=12, index=True)
+    version_consentement: str = Field(max_length=40)
+    date_creation: datetime = Field(default_factory=datetime.utcnow)
+    date_modification: datetime = Field(default_factory=datetime.utcnow)
+
+
+class FormationEvenementSecurite(SQLModel, table=True):
+    """Journal d'audit des déclarations d'âge et décisions de consentement."""
+    __tablename__ = "formation_evenement_securite"
+    __table_args__ = (
+        CheckConstraint(
+            "action IN ('declaration_mineur', 'demande_majorite', 'validation_majorite', "
+            "'consentement_accorde', 'consentement_refuse', 'consentement_retire')",
+            name="ck_formation_evenement_securite_action",
+        ),
+        Index("ix_formation_evenement_securite_utilisateur_date", "utilisateur_id", "date_evenement"),
+    )
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    utilisateur_id: int = Field(foreign_key="utilisateur.id", index=True)
+    acteur_id: Optional[int] = Field(default=None, foreign_key="utilisateur.id", index=True)
+    seance_id: Optional[int] = Field(default=None, foreign_key="formation_seance.id", index=True)
+    action: str = Field(max_length=32)
+    statut_age: Optional[str] = Field(default=None, max_length=24)
+    date_evenement: datetime = Field(default_factory=datetime.utcnow)
+

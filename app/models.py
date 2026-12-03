@@ -1802,6 +1802,9 @@ class SessionTuteur(SQLModel, table=True):
     document_id: Optional[int] = Field(default=None, foreign_key="document.id", index=True)
     notion: Optional[str] = None
     progression_id: Optional[int] = Field(default=None, index=True)
+    # Conserve le contexte d’une question démarrée depuis le centre de formation.
+    formation_cours_id: Optional[int] = Field(default=None, index=True)
+    formation_lecon_id: Optional[int] = Field(default=None, index=True)
     question: str
     # Indice distinct de la correction, dévoilé uniquement à la demande de l’étudiant.
     indice: str = Field(default="")

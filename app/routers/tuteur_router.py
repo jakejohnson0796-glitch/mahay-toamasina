@@ -27,6 +27,7 @@ from ..rate_limit import limite_depassee
 from .. import quiz as quiz_module
 from .. import gamification
 from ..apprentissage_memoire import interactions_tuteur_recentes, formater_memoire_tuteur
+from ..models_formation import FormationCours, FormationLecon
 
 router = APIRouter()
 
@@ -789,9 +790,21 @@ def page_reponse_tuteur(request: Request, session_id: int, session: Session = De
         session_tuteur,
         tache_verification,
     )
+    formation_cours = (
+        session.get(FormationCours, session_tuteur.formation_cours_id)
+        if getattr(session_tuteur, "formation_cours_id", None)
+        else None
+    )
+    formation_lecon = (
+        session.get(FormationLecon, session_tuteur.formation_lecon_id)
+        if getattr(session_tuteur, "formation_lecon_id", None)
+        else None
+    )
     session_vue = dict(
         utilisateur=utilisateur,
         session_tuteur=session_tuteur,
+        formation_cours=formation_cours,
+        formation_lecon=formation_lecon,
         peut_relancer_verification=peut_relancer_verification,
         progression_tuteur=progression,
         mission_adaptative=mission_adaptative,

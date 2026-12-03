@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titre %}Consentements — Centre de formation MITARIDALA{% endblock %}
+{% block main_classe %}main-clair main-clair-pleine-largeur{% endblock %}
+{% block contenu %}
+<link rel="stylesheet" href="/static/formation.css?v={{ version_asset('formation.css') }}">
+<main class="formation-page">
+  <p class="formation-breadcrumb"><a href="/formation">Centre de formation</a> / <a href="/formation/protection">Protection</a> / Consentements</p>
+  <div class="formation-section-head">
+    <div><p class="formation-kicker">ESPACE RESPONSABLE LÉGAL</p><h1>Demandes d'accord vidéo</h1><p>Les demandes ci-dessous concernent uniquement les comptes reliés à ton profil par un lien familial déjà vérifié par l'administration.</p></div>
+  </div>
+  {% if request.query_params.get("ok") %}
+  <div class="formation-alert formation-alert-success" role="status">Ta décision a été enregistrée.</div>
+  {% elif request.query_params.get("erreur") %}
+  <div class="formation-alert" role="alert">Cette demande n'est plus valide ou le lien familial doit être vérifié à nouveau.</div>
+  {% endif %}
+
+  {% if lignes %}
+  <div class="formation-admin-list">
+    {% for ligne in lignes %}
+    <article class="formation-admin-session">
+      <div>
+        <h2>{{ ligne.seance.titre }}</h2>
+        <p>Apprenant : {{ ligne.eleve_nom }}</p>
+        <p>Formateur vérifié : {{ ligne.tuteur_nom }}</p>
+        {% if ligne.cours_titre %}<p>Parcours : {{ ligne.cours_titre }}</p>{% endif %}
+        <p>{{ date_affichage(ligne.seance.debut_le) }} · {{ ligne.seance.duree_minutes }} minutes · {{ ligne.seance.type_seance }}</p>
+        <p>La séance est planifiée dans une salle Mitaridala. Le micro et la caméra restent désactivés jusqu'à l'activation volontaire ; aucun enregistrement n'est prévu par défaut. L'accord du formateur reste requis après ton consentement.</p>
+        <p>État : <strong>{{ ligne.consentement.statut|replace("_", " ") }}</strong></p>
+        <p class="formation-muted">Cet accord concerne uniquement cette séance et cette version de l'information de consentement. En cliquant sur « Donner mon accord », je confirme être le responsable légal lié et vérifié pour cet apprenant, et j'autorise sa participation à cette séance précise. Le formateur doit encore accepter la réservation.</p>
+      </div>
+      <div class="formation-booking-actions">
+        {% if ligne.consentement.statut == "en_attente" %}
+        <form method="post" action="/formation/consentements/{{ ligne.consentement.id }}/traiter">
+          <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}">
+          <button class="formation-button formation-button-primary" name="action" value="accorde" type="submit">Donner mon accord</button>
+          <button class="formation-button formation-button-secondary" name="action" value="refuse" type="submit">Refuser</button>
+        </form>
+        {% elif ligne.consentement.statut == "accorde" %}
+        <form method="post" action="/formation/consentements/{{ ligne.consentement.id }}/traiter">
+          <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}">
+          <button class="formation-button formation-button-secondary" name="action" value="retire" type="submit">Retirer mon accord</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="formation-empty"><h2>Aucune demande de consentement</h2><p>Il n'y a pas de demande en attente ou d'accord lié à ton compte pour le moment.</p></div>
+  {% endif %}
+</main>
+{% endblock %}

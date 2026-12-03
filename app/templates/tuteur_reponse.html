@@ -28,6 +28,9 @@
       </div>
     </div>
     <a class="ai-answer-back" href="/tuteur">Nouvelle question</a>
+    {% if formation_cours and formation_lecon %}
+    <a class="ai-answer-back" href="/formation/cours/{{ formation_cours.id }}#lecon-{{ formation_lecon.id }}">Retour à la leçon « {{ formation_lecon.titre }} »</a>
+    {% endif %}
   </div>
 
   {% if request.query_params.get("verification") == "relancee" %}

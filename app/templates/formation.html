@@ -113,6 +113,13 @@
   <section class="formation-safety">
     <div><span class="formation-safety-icon">🛡️</span><div><h2>Un apprentissage encadré</h2><p>Les cours et les séances vidéo sont accessibles aux comptes autorisés. Les formateurs doivent être vérifiés. Les contacts personnels ne sont pas affichés et les appels ne sont pas enregistrés par défaut.</p></div></div>
     <p>Reste dans Mitaridala pour les échanges liés aux cours. Signale tout comportement inadapté depuis le service.</p>
+    {% if utilisateur and utilisateur.role.value == "etudiant" %}
+    <p><a href="/formation/protection">Consulter mes paramètres de protection et mes consentements vidéo →</a></p>
+    {% elif utilisateur and utilisateur.role.value == "responsable" %}
+    <p><a href="/formation/consentements">Gérer les consentements vidéo →</a></p>
+    {% elif est_formateur %}
+    <p><a href="/formation/protection">Faire vérifier ma majorité avant d'animer une salle vidéo →</a></p>
+    {% endif %}
   </section>
 
   {% if est_admin %}<p class="formation-admin-link"><a href="/formation/admin">Administration du centre de formation →</a></p>{% endif %}

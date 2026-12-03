@@ -138,3 +138,15 @@
 @media(max-width:620px){.formation-page{padding:18px 13px 42px}.formation-hero{padding:22px 17px;gap:18px}.formation-highlights,.formation-course-grid,.formation-session-grid,.formation-detail-hero{grid-template-columns:1fr}.formation-filters{align-items:stretch;flex-direction:column}.formation-section-head{align-items:flex-start;flex-direction:column}.formation-lessons{margin-left:0}.formation-lesson{grid-template-columns:1fr;align-items:start;gap:8px}.formation-editor-lesson,.formation-form-grid{grid-template-columns:1fr}.formation-editor-lesson h4,.formation-editor-lesson label:nth-of-type(4){grid-column:auto}.formation-report form{grid-template-columns:1fr}.formation-admin-list>article{align-items:flex-start;flex-direction:column}.formation-video-header{align-items:flex-start;flex-direction:column}.formation-room-stage{min-height:260px}.formation-room-controls{display:grid;grid-template-columns:1fr 1fr}.formation-room-controls>*{width:100%}}
 
 .formation-open-sessions{margin-top:42px}
+
+.formation-lesson-ai{display:flex;flex-direction:column;gap:8px;max-width:620px;padding:12px;margin:8px 0 12px;border:1px solid #dce9df;border-radius:11px;background:#f8fbf9}
+.formation-lesson-ai label{font-size:.83rem;font-weight:750;color:#315341}
+.formation-lesson-ai textarea{width:100%;min-height:70px;border:1px solid #d4e0d7;border-radius:8px;padding:10px;font:inherit;font-size:.88rem;background:#fff;color:#24372b}
+.formation-lesson-ai p{margin:0;font-size:.76rem}
+.formation-protection-fieldset{border:1px solid #dce6df;border-radius:10px;padding:12px}
+.formation-protection-fieldset label{display:flex;gap:9px;align-items:center;margin:8px 0}
+.formation-protection-status{display:inline-flex;align-items:center;border-radius:999px;padding:6px 10px;background:#eef5ef;color:#315a40;font-size:.78rem;font-weight:750}
+.formation-consent-card{border:1px solid #dfe8e1;border-radius:13px;padding:16px;margin:12px 0;background:#fff}
+.formation-consent-card h2{font-size:1rem;margin:0 0 8px}
+.formation-consent-card p{font-size:.86rem;color:#66756b}
+@media(max-width:620px){.formation-lesson-ai{max-width:none}.formation-consent-card .formation-booking-actions{width:100%}.formation-consent-card .formation-booking-actions form{width:100%}}
