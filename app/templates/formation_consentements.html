@@ -26,7 +26,7 @@
         <p>{{ date_affichage(ligne.seance.debut_le) }} · {{ ligne.seance.duree_minutes }} minutes · {{ ligne.seance.type_seance }}</p>
         <p>La séance est planifiée dans une salle Mitaridala. Le micro et la caméra restent désactivés jusqu'à l'activation volontaire ; aucun enregistrement n'est prévu par défaut. L'accord du formateur reste requis après ton consentement.</p>
         <p>État : <strong>{{ ligne.consentement.statut|replace("_", " ") }}</strong></p>
-        <p class="formation-muted">Cet accord concerne uniquement cette séance et cette version de l'information de consentement.</p>
+        <p class="formation-muted">Cet accord concerne uniquement cette séance et cette version de l'information de consentement. En cliquant sur « Donner mon accord », je confirme être le responsable légal lié et vérifié pour cet apprenant, et j'autorise sa participation à cette séance précise. Le formateur doit encore accepter la réservation.</p>
       </div>
       <div class="formation-booking-actions">
         {% if ligne.consentement.statut == "en_attente" %}
