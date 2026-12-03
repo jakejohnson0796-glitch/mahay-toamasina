@@ -111,6 +111,16 @@ def _statut_age(session: Session, utilisateur_id: int) -> str:
     return profil.statut_age if profil else "a_declarer"
 
 
+def _age_autorise_reservation(statut_age: str, type_seance: str) -> bool:
+    return statut_age == "majeur_verifie" or (
+        statut_age == "mineur" and type_seance in {"conversation", "groupe"}
+    )
+
+
+def _age_autorise_animation(statut_age: str) -> bool:
+    return statut_age == "majeur_verifie"
+
+
 def _responsables_verifies(session: Session, eleve_id: int):
     liens = session.exec(
         select(LienResponsableEleve).where(
@@ -758,6 +768,9 @@ def creer_seance_formation(
         return RedirectResponse("/connexion", status_code=303)
     if not (_est_formateur(utilisateur) or _est_admin(utilisateur)):
         return RedirectResponse("/formation", status_code=303)
+    if _est_formateur(utilisateur) and not _est_admin(utilisateur):
+        if not _age_autorise_animation(_statut_age(session, utilisateur.id)):
+            return RedirectResponse("/formation/protection?erreur=majorite_hote_requise", status_code=303)
     titre = _nettoyer(titre, 160)
     description = _nettoyer(description, 1600)
     if len(titre) < 4 or type_seance not in _TYPES_SEANCE:
@@ -832,8 +845,8 @@ def reserver_seance_formation(
         return RedirectResponse("/formation/protection?erreur=age_requis", status_code=303)
     if statut_age == "majorite_en_attente":
         return RedirectResponse("/formation/protection?erreur=majorite_en_attente", status_code=303)
-    if statut_age not in {"mineur", "majeur_verifie"}:
-        return RedirectResponse("/formation/protection?erreur=age_non_verifie", status_code=303)
+    if statut_age not in {"mineur", "majeur_verifie"} or not _age_autorise_reservation(statut_age, seance.type_seance):
+        return RedirectResponse("/formation?erreur=mineur_groupe_uniquement", status_code=303)
     liens_responsables = []
     if statut_age == "mineur":
         if seance.type_seance == "individuel" or seance.capacite < 2:
@@ -993,6 +1006,8 @@ def salle_formation(
         return RedirectResponse("/formation?erreur=acces_refuse", status_code=303)
 
     statut_age_utilisateur = _statut_age(session, utilisateur.id)
+    if est_animateur and _est_formateur(utilisateur) and not _age_autorise_animation(statut_age_utilisateur):
+        return RedirectResponse("/formation/protection?erreur=majorite_hote_requise", status_code=303)
     if not est_animateur and statut_age_utilisateur not in {"mineur", "majeur_verifie"}:
         return RedirectResponse("/formation/protection?erreur=age_requis", status_code=303)
     if not est_animateur and statut_age_utilisateur == "mineur":
@@ -1110,6 +1125,7 @@ def page_protection_formation(request: Request, session: Session = Depends(get_s
             "utilisateur": utilisateur,
             "statut_age": statut_age,
             "responsables": responsables,
+            "est_formateur": _est_formateur(utilisateur),
             "est_responsable": bool(
                 utilisateur.role == RoleUtilisateur.RESPONSABLE
                 and responsable_approuve(utilisateur)
@@ -1129,8 +1145,11 @@ def declarer_age_formation(
     utilisateur = utilisateur_courant(request, session)
     if not utilisateur:
         return RedirectResponse("/connexion", status_code=303)
-    if not _est_apprenant(utilisateur) or statut_age not in {"mineur", "majeur"}:
+    est_formateur = _est_formateur(utilisateur)
+    if not (_est_apprenant(utilisateur) or est_formateur) or statut_age not in {"mineur", "majeur"}:
         return RedirectResponse("/formation/protection?erreur=declaration_invalide", status_code=303)
+    if est_formateur and statut_age != "majeur":
+        return RedirectResponse("/formation/protection?erreur=formateur_majeur_requis", status_code=303)
 
     profil = session.get(FormationProfilSecurite, utilisateur.id)
     if not profil:
@@ -1290,8 +1309,13 @@ def verifier_majorite_formation(
         not profil
         or not cible
         or cible.banni
-        or cible.role != RoleUtilisateur.ETUDIANT
+        or cible.role not in {
+            RoleUtilisateur.ETUDIANT,
+            RoleUtilisateur.PROFESSEUR,
+            RoleUtilisateur.REPETITEUR,
+        }
         or profil.statut_age != "majorite_en_attente"
+        or (cible.role in {RoleUtilisateur.PROFESSEUR, RoleUtilisateur.REPETITEUR} and not _est_formateur(cible))
     ):
         return RedirectResponse("/formation/admin?erreur=verification_impossible", status_code=303)
     # Le contrôle de la majorité est réalisé par un administrateur hors plateforme.
