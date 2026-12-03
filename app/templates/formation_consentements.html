@@ -21,7 +21,10 @@
       <div>
         <h2>{{ ligne.seance.titre }}</h2>
         <p>Apprenant : {{ ligne.eleve_nom }}</p>
+        <p>Formateur vérifié : {{ ligne.tuteur_nom }}</p>
+        {% if ligne.cours_titre %}<p>Parcours : {{ ligne.cours_titre }}</p>{% endif %}
         <p>{{ date_affichage(ligne.seance.debut_le) }} · {{ ligne.seance.duree_minutes }} minutes · {{ ligne.seance.type_seance }}</p>
+        <p>La séance est planifiée dans une salle Mitaridala. Le micro et la caméra restent désactivés jusqu'à l'activation volontaire ; aucun enregistrement n'est prévu par défaut. L'accord du formateur reste requis après ton consentement.</p>
         <p>État : <strong>{{ ligne.consentement.statut|replace("_", " ") }}</strong></p>
         <p class="formation-muted">Cet accord concerne uniquement cette séance et cette version de l'information de consentement.</p>
       </div>
