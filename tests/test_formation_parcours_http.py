@@ -33,7 +33,9 @@ from app.models import LienResponsableEleve, RoleUtilisateur, Utilisateur  # noq
 from app.permissions import responsable_approuve  # noqa: E402
 from app.models_formation import (  # noqa: E402
     FormationConsentementResponsable,
+    FormationCours,
     FormationEvenementSecurite,
+    FormationInscription,
     FormationParticipant,
     FormationProfilSecurite,
     FormationSeance,
@@ -571,6 +573,143 @@ class TestFormationParcoursHTTP(unittest.TestCase):
             self.assertIsNone(
                 session.get(FormationProfilSecurite, eleve.utilisateur_id)
             )
+
+
+    def test_repetiteur_sponsor_visibilite_et_publication_du_catalogue(self):
+        admin = _creer_client_connecte(
+            "Administrateur catalogue",
+            RoleUtilisateur.ADMIN,
+        )
+        repetiteur = _creer_client_connecte(
+            "Répétiteur catalogue",
+            RoleUtilisateur.REPETITEUR,
+            demande_repetiteur_le=datetime.utcnow(),
+            verification_repetiteur_le=datetime.utcnow(),
+            verification_repetiteur_par_id=admin.utilisateur_id,
+        )
+        sponsor = _creer_client_connecte(
+            "Sponsor catalogue",
+            RoleUtilisateur.SPONSOR,
+        )
+        eleve = _creer_client_connecte("Élève catalogue")
+
+        # Le répétiteur vérifié peut gérer ses propres propositions.
+        gestion_repetiteur = repetiteur.get(
+            "/formation/gestion",
+            follow_redirects=False,
+        )
+        self.assertEqual(gestion_repetiteur.status_code, 200)
+
+        # Un sponsor et un apprenant ne disposent pas des fonctions de formateur.
+        for client in (sponsor, eleve):
+            gestion_refusee = client.get(
+                "/formation/gestion",
+                follow_redirects=False,
+            )
+            self.assertEqual(gestion_refusee.status_code, 303)
+            self.assertEqual(gestion_refusee.headers.get("location"), "/formation")
+
+        titre = "Cours temporaire de contrôle des accès"
+        proposition = _poster(
+            repetiteur,
+            "/formation/cours/creer",
+            {
+                "categorie": "matiere",
+                "titre": titre,
+                "matiere": "Mathématiques",
+                "langue": "",
+                "niveau": "Collège",
+                "description": (
+                    "Contenu fictif utilisé uniquement pour vérifier le circuit "
+                    "de publication et les permissions."
+                ),
+                "objectifs": "Contrôler les droits de proposition et de publication.",
+                "mode_accompagnement": "mixte",
+            },
+        )
+        self.assertEqual(proposition.status_code, 303)
+        self.assertIn("/formation/cours/", proposition.headers.get("location", ""))
+        self.assertIn("proposition_envoyee", proposition.headers.get("location", ""))
+
+        with Session(engine) as session:
+            cours = session.exec(
+                select(FormationCours).where(FormationCours.titre == titre)
+            ).one()
+            cours_id = cours.id
+            self.assertEqual(cours.statut, "en_attente")
+            self.assertEqual(cours.createur_id, repetiteur.utilisateur_id)
+            self.assertIsNone(cours.verifie_par_id)
+
+        # Un cours en attente n'apparaît pas au catalogue public et reste
+        # inaccessible à un autre rôle que son créateur ou l'administrateur.
+        catalogue_eleve = eleve.get("/formation")
+        self.assertEqual(catalogue_eleve.status_code, 200)
+        self.assertNotIn(titre, catalogue_eleve.text)
+        for client in (sponsor, eleve):
+            detail_refuse = client.get(
+                f"/formation/cours/{cours_id}",
+                follow_redirects=False,
+            )
+            self.assertEqual(detail_refuse.status_code, 303)
+            self.assertEqual(detail_refuse.headers.get("location"), "/formation")
+
+        detail_createur = repetiteur.get(
+            f"/formation/cours/{cours_id}",
+            follow_redirects=False,
+        )
+        self.assertEqual(detail_createur.status_code, 200)
+
+        # Même le créateur ne peut pas publier sa propre proposition.
+        publication_refusee = _poster(
+            repetiteur,
+            f"/formation/admin/cours/{cours_id}/publier",
+            {},
+        )
+        self.assertEqual(publication_refusee.status_code, 303)
+        self.assertEqual(publication_refusee.headers.get("location"), "/formation")
+        with Session(engine) as session:
+            cours = session.get(FormationCours, cours_id)
+            self.assertEqual(cours.statut, "en_attente")
+            self.assertIsNone(cours.verifie_par_id)
+
+        # La publication exige un compte administrateur authentifié et son CSRF.
+        publication = _poster(
+            admin,
+            f"/formation/admin/cours/{cours_id}/publier",
+            {},
+        )
+        self.assertEqual(publication.status_code, 303)
+        self.assertIn("cours_publie", publication.headers.get("location", ""))
+        with Session(engine) as session:
+            cours = session.get(FormationCours, cours_id)
+            self.assertEqual(cours.statut, "publie")
+            self.assertEqual(cours.verifie_par_id, admin.utilisateur_id)
+            self.assertIsNotNone(cours.date_publication)
+
+        # Une fois publié, le cours devient consultable et réservable par l'élève.
+        detail_public = eleve.get(
+            f"/formation/cours/{cours_id}",
+            follow_redirects=False,
+        )
+        self.assertEqual(detail_public.status_code, 200)
+        inscription = _poster(
+            eleve,
+            f"/formation/cours/{cours_id}/inscription",
+            {},
+        )
+        self.assertEqual(inscription.status_code, 303)
+        self.assertIn(
+            "inscription_confirmee",
+            inscription.headers.get("location", ""),
+        )
+        with Session(engine) as session:
+            ligne = session.exec(
+                select(FormationInscription).where(
+                    FormationInscription.cours_id == cours_id,
+                    FormationInscription.utilisateur_id == eleve.utilisateur_id,
+                )
+            ).one()
+            self.assertEqual(ligne.statut, "active")
 
 
 if __name__ == "__main__":
