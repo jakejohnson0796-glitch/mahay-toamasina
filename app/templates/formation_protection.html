@@ -18,6 +18,8 @@
     {% set erreur = request.query_params.get("erreur") %}
     {% if erreur == "age_requis" %}Déclare ton statut avant de réserver une séance vidéo.{% elif erreur == "majorite_en_attente" %}Ta demande de vérification de majorité attend l'examen d'un administrateur.{% elif erreur == "responsable_requis" %}Aucun responsable légal vérifié n'est actuellement lié à ton compte. Contacte ton établissement ou le support Mitaridala pour faire vérifier le lien familial.{% elif erreur == "majorite_hote_requise" %}Le formateur doit faire vérifier sa majorité avant de planifier ou d'animer une séance vidéo.{% elif erreur == "formateur_majeur_requis" %}Un formateur doit déclarer être majeur afin que l'administration puisse vérifier son statut.{% else %}La demande n'a pas pu être enregistrée. Vérifie ton accès et réessaie.{% endif %}
   </div>
+  {% elif request.query_params.get("ok") == "consentement_en_attente" %}
+  <div class="formation-alert formation-alert-success" role="status">Ta demande est enregistrée. Elle attend l'accord d'un responsable légal vérifié avant d'être transmise au formateur.</div>
   {% elif request.query_params.get("ok") %}
   <div class="formation-alert formation-alert-success" role="status">Ta déclaration a été enregistrée.</div>
   {% endif %}
