@@ -30,6 +30,7 @@ from app.auth import hacher_mot_de_passe  # noqa: E402
 from app.database import engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import LienResponsableEleve, RoleUtilisateur, Utilisateur  # noqa: E402
+from app.permissions import responsable_approuve  # noqa: E402
 from app.models_formation import (  # noqa: E402
     FormationConsentementResponsable,
     FormationEvenementSecurite,
@@ -355,9 +356,25 @@ class TestFormationParcoursHTTP(unittest.TestCase):
             participant_verifie = session.get(FormationParticipant, participant_mineur.id)
             self.assertEqual(participant_verifie.statut, "en_attente")
 
+        # Le compte responsable doit correspondre au rôle effectif et au statut
+        # d'approbation avant d'accéder à la file des consentements Formation.
+        with Session(engine) as session:
+            responsable_db = session.get(Utilisateur, responsable.utilisateur_id)
+            self.assertEqual(responsable_db.role, RoleUtilisateur.RESPONSABLE)
+            self.assertEqual(responsable_db.profil_souhaite, "responsable")
+            self.assertEqual(responsable_db.statut_verification_responsable, "approuve")
+            self.assertTrue(responsable_approuve(responsable_db))
+
         # Le responsable ne voit et ne traite que la demande de l'enfant lié.
-        page_responsable = responsable.get("/formation/consentements")
-        self.assertEqual(page_responsable.status_code, 200)
+        page_responsable = responsable.get(
+            "/formation/consentements",
+            follow_redirects=False,
+        )
+        self.assertEqual(
+            page_responsable.status_code,
+            200,
+            f"Accès responsable redirigé vers {page_responsable.headers.get('location')}",
+        )
         self.assertIn("Séance de sécurité en groupe", page_responsable.text)
 
         accord = _poster(
@@ -520,6 +537,10 @@ class TestFormationParcoursHTTP(unittest.TestCase):
             {"action": "refuse"},
         )
         self.assertEqual(refus.status_code, 303)
+        self.assertIn(
+            "consentement_enregistre",
+            refus.headers.get("location", ""),
+        )
         with Session(engine) as session:
             consentement_final = session.get(
                 FormationConsentementResponsable, consentement.id
