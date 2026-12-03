@@ -36,6 +36,8 @@ from app.models_formation import (  # noqa: E402
     FormationCours,
     FormationEvenementSecurite,
     FormationInscription,
+    FormationLecon,
+    FormationModule,
     FormationParticipant,
     FormationProfilSecurite,
     FormationSeance,
@@ -710,6 +712,85 @@ class TestFormationParcoursHTTP(unittest.TestCase):
                 )
             ).one()
             self.assertEqual(ligne.statut, "active")
+
+
+    def test_catalogue_seed_actualise_le_pending_sans_ecraser_le_valide(self):
+        from app.formation_seed import semer_catalogue_initial
+        from app.formation_catalogue import CATALOGUE_INITIAL
+
+        admin = _creer_client_connecte(
+            "Administrateur synchronisation catalogue",
+            RoleUtilisateur.ADMIN,
+        )
+        par_code = {item["code"]: item for item in CATALOGUE_INITIAL}
+        code_pending = "demarrage-mathematiques-fondamentaux-v1"
+        code_protege = "demarrage-francais-expression-v1"
+
+        # Prépare les lignes initiales dans la base SQLite jetable des tests.
+        with Session(engine) as session:
+            semer_catalogue_initial(session)
+            cours_pending = session.exec(
+                select(FormationCours).where(
+                    FormationCours.code_catalogue == code_pending
+                )
+            ).one()
+            cours_protege = session.exec(
+                select(FormationCours).where(
+                    FormationCours.code_catalogue == code_protege
+                )
+            ).one()
+
+            cours_pending.statut = "en_attente"
+            cours_pending.verifie_par_id = None
+            cours_pending.description = "Ancienne version de test à remplacer"
+
+            cours_protege.statut = "publie"
+            cours_protege.verifie_par_id = admin.utilisateur_id
+            cours_protege.description = "Version éditoriale validée à préserver"
+            session.add(cours_pending)
+            session.add(cours_protege)
+            session.commit()
+            id_pending = cours_pending.id
+            id_protege = cours_protege.id
+
+        with Session(engine) as session:
+            nb_actualises = semer_catalogue_initial(session)
+            self.assertGreaterEqual(nb_actualises, 1)
+
+        with Session(engine) as session:
+            pending = session.get(FormationCours, id_pending)
+            protege = session.get(FormationCours, id_protege)
+            self.assertEqual(
+                pending.description,
+                par_code[code_pending]["description"],
+            )
+            self.assertEqual(pending.statut, "en_attente")
+            self.assertIsNone(pending.verifie_par_id)
+
+            self.assertEqual(
+                protege.description,
+                "Version éditoriale validée à préserver",
+            )
+            self.assertEqual(protege.statut, "publie")
+            self.assertEqual(protege.verifie_par_id, admin.utilisateur_id)
+
+            modules = session.exec(
+                select(FormationModule)
+                .where(FormationModule.cours_id == id_pending)
+                .order_by(FormationModule.ordre)
+            ).all()
+            self.assertEqual(len(modules), 4)
+            for module in modules:
+                lecons = session.exec(
+                    select(FormationLecon)
+                    .where(FormationLecon.module_id == module.id)
+                    .order_by(FormationLecon.ordre)
+                ).all()
+                self.assertEqual(len(lecons), 3)
+
+        # Un second passage identique ne doit plus écrire de changement.
+        with Session(engine) as session:
+            self.assertEqual(semer_catalogue_initial(session), 0)
 
 
 if __name__ == "__main__":
