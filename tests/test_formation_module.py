@@ -163,3 +163,43 @@ def test_starter_catalogue_contains_five_reviewable_general_learning_paths():
         assert item["modules"]
         assert all(module["lecons"] for module in item["modules"])
 
+
+
+
+def test_catalogue_initial_contains_complete_reviewable_learning_paths():
+    from app.formation_seed import CATALOGUE_INITIAL
+
+    assert len(CATALOGUE_INITIAL) == 5
+    codes = [item["code"] for item in CATALOGUE_INITIAL]
+    assert len(set(codes)) == len(codes)
+
+    for item in CATALOGUE_INITIAL:
+        assert item["description"]
+        assert item["objectifs"]
+        assert len(item["modules"]) == 4
+        for module in item["modules"]:
+            assert module["titre"]
+            assert module["description"]
+            assert len(module["lecons"]) == 3
+            assert any(lecon[2] == "exercice" for lecon in module["lecons"])
+            for titre, contenu, type_activite, duree in module["lecons"]:
+                assert titre
+                assert contenu
+                assert type_activite in {"cours", "exercice", "conversation"}
+                assert 5 <= duree <= 180
+                assert len(contenu) <= 12000
+                if type_activite == "exercice":
+                    assert "Correction" in contenu or "correction" in contenu.lower()
+
+
+def test_catalogue_indique_les_limites_des_references_officielles():
+    from app.formation_seed import CATALOGUE_INITIAL
+
+    par_code = {item["code"]: item for item in CATALOGUE_INITIAL}
+    assert "2015-2016" in par_code["demarrage-mathematiques-fondamentaux-v1"]["description"]
+    assert "2015-2016" in par_code["demarrage-francais-expression-v1"]["description"]
+    assert "2015-2016" in par_code["demarrage-anglais-conversation-v1"]["description"]
+    assert "2015-2016" in par_code["demarrage-physique-mesures-v1"]["description"]
+    assert "ne pas le présenter comme une matière" in par_code[
+        "demarrage-informatique-usages-numeriques-v1"
+    ]["description"].lower()
