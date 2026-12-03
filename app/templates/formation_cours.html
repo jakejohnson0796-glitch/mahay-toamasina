@@ -26,6 +26,14 @@
   </section>
 
   {% if request.query_params.get("ok") %}<div class="formation-alert formation-alert-success" role="status">Ton inscription ou ta proposition a bien été enregistrée.</div>{% endif %}
+  {% if request.query_params.get("erreur") %}
+  <div class="formation-alert" role="alert">
+    {% set erreur_formation = request.query_params.get("erreur") %}
+    {% if erreur_formation == "age_requis" %}Avant de réserver, déclare ton statut d'âge dans les paramètres de protection.{% elif erreur_formation == "majorite_en_attente" %}Ta demande de vérification de majorité est en attente de contrôle administratif.{% elif erreur_formation == "responsable_requis" %}Un responsable légal doit être lié et vérifié avant une réservation vidéo de mineur.{% elif erreur_formation == "mineur_groupe_uniquement" %}Les apprenants mineurs peuvent demander uniquement une séance en groupe, jamais une séance individuelle.{% elif erreur_formation == "consentement_responsable_requis" %}L'accord du responsable légal est nécessaire avant l'accès à la salle.{% elif erreur_formation == "question_ia_requise" %}Écris une question pour demander de l'aide sur cette leçon.{% elif erreur_formation == "trop_de_questions" %}Trop de demandes rapprochées. Fais une courte pause avant de réessayer.{% else %}La demande n'a pas pu être traitée. Vérifie tes accès et les informations indiquées.{% endif %}
+    <a href="/formation/protection">Ouvrir les paramètres de protection</a>
+  </div>
+  {% endif %}
+  {% if utilisateur and utilisateur.role.value == "etudiant" %}<p class="formation-muted"><a href="/formation/protection">Vérifier mes paramètres de protection avant une séance vidéo</a></p>{% endif %}
   {% if cours.statut != "publie" %}<div class="formation-alert">Ce parcours est en attente de validation. Il n'est pas visible dans le catalogue public.</div>{% endif %}
 
   <section id="modules" class="formation-modules">
@@ -41,6 +49,15 @@
             <div><span class="formation-lesson-type">{{ {"cours":"Leçon","exercice":"Exercice","conversation":"Conversation"}[lecon.type_activite] }}</span><h4>{{ lecon.titre }}</h4><p>{{ lecon.duree_minutes }} min</p></div>
             {% if peut_consulter_contenu %}
             <details><summary>Ouvrir le contenu</summary><div class="formation-lesson-content">{{ lecon.contenu }}</div></details>
+            {% if inscrit and cours.mode_accompagnement in ["ia", "mixte"] %}
+            <form method="post" action="/formation/lecons/{{ lecon.id }}/aide-ia" class="formation-lesson-ai">
+              <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}">
+              <label for="question-ia-{{ lecon.id }}">Demander au tuteur IA sur cette leçon</label>
+              <textarea id="question-ia-{{ lecon.id }}" name="question" rows="2" maxlength="2000" required placeholder="Quelle étape veux-tu comprendre ? Décris ce qui te bloque."></textarea>
+              <p class="formation-muted">La réponse suit la langue choisie dans Mitaridala. Le tuteur s'appuie sur le contenu de cette leçon et sur le niveau du parcours.</p>
+              <button class="formation-button formation-button-secondary" type="submit">Demander une explication personnalisée</button>
+            </form>
+            {% endif %}
             {% if inscrit %}
               {% if lecon.id in lecons_terminees %}<span class="formation-enrolled">Terminée</span>
               {% else %}<form method="post" action="/formation/lecons/{{ lecon.id }}/terminer"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button class="formation-button formation-button-small" type="submit">Marquer comme terminée</button></form>{% endif %}
