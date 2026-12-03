@@ -353,8 +353,8 @@ class TestFormationParcoursHTTP(unittest.TestCase):
             avant_accord.headers.get("location", ""),
         )
         with Session(engine) as session:
-            session.refresh(participant_mineur)
-            self.assertEqual(participant_mineur.statut, "en_attente")
+            participant_verifie = session.get(FormationParticipant, participant_mineur.id)
+            self.assertEqual(participant_verifie.statut, "en_attente")
 
         # Le responsable ne voit et ne traite que la demande de l'enfant lié.
         page_responsable = responsable.get("/formation/consentements")
