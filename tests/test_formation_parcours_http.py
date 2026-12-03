@@ -24,7 +24,7 @@ os.environ.setdefault(
 
 import pyotp  # noqa: E402
 from starlette.testclient import TestClient  # noqa: E402
-from sqlmodel import SQLModel, Session, select  # noqa: E402
+from sqlmodel import Session, select  # noqa: E402
 
 from app.auth import hacher_mot_de_passe  # noqa: E402
 from app.database import engine  # noqa: E402
@@ -224,7 +224,6 @@ class TestFormationParcoursHTTP(unittest.TestCase):
         # tables sur la base SQLite temporaire de ce processus de test.
         with TestClient(app):
             pass
-        SQLModel.metadata.create_all(engine)
 
     def test_parcours_complet_mineur_responsable_tuteur_et_salle_livekit(self):
         admin = _creer_client_connecte(
