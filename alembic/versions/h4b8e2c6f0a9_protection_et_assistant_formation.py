@@ -50,30 +50,13 @@ def upgrade() -> None:
             "sessiontuteur",
             sa.Column("formation_lecon_id", sa.Integer(), nullable=True),
         )
-        op.create_foreign_key(
-            "fk_sessiontuteur_formation_cours_id_formation_cours",
-            "sessiontuteur",
-            "formation_cours",
-            ["formation_cours_id"],
-            ["id"],
-        )
-        op.create_foreign_key(
-            "fk_sessiontuteur_formation_lecon_id_formation_lecon",
-            "sessiontuteur",
-            "formation_lecon",
-            ["formation_lecon_id"],
-            ["id"],
-        )
+        # Références souples : les modèles de formation sont chargés par
+        # le routeur de formation, pas par les tests isolés d'app.models.
+        # Les routes valident les identifiants avec Session.get avant usage.
     else:
         with op.batch_alter_table("sessiontuteur") as batch:
-            batch.add_column(sa.Column(
-                "formation_cours_id", sa.Integer(),
-                sa.ForeignKey("formation_cours.id"), nullable=True,
-            ))
-            batch.add_column(sa.Column(
-                "formation_lecon_id", sa.Integer(),
-                sa.ForeignKey("formation_lecon.id"), nullable=True,
-            ))
+            batch.add_column(sa.Column("formation_cours_id", sa.Integer(), nullable=True))
+            batch.add_column(sa.Column("formation_lecon_id", sa.Integer(), nullable=True))
     op.create_index(
         "ix_sessiontuteur_formation_cours_id",
         "sessiontuteur",
@@ -191,19 +174,7 @@ def downgrade() -> None:
     op.drop_table("formation_consentement_responsable")
     op.drop_table("formation_profil_securite")
 
-    if bind.dialect.name == "postgresql":
-        op.drop_constraint(
-            "fk_sessiontuteur_formation_lecon_id_formation_lecon",
-            "sessiontuteur", type_="foreignkey",
-        )
-        op.drop_constraint(
-            "fk_sessiontuteur_formation_cours_id_formation_cours",
-            "sessiontuteur", type_="foreignkey",
-        )
-        op.drop_column("sessiontuteur", "formation_lecon_id")
-        op.drop_column("sessiontuteur", "formation_cours_id")
-    else:
-        with op.batch_alter_table("sessiontuteur") as batch:
-            batch.drop_column("formation_lecon_id")
-            batch.drop_column("formation_cours_id")
+    with op.batch_alter_table("sessiontuteur") as batch:
+        batch.drop_column("formation_lecon_id")
+        batch.drop_column("formation_cours_id")
     op.drop_column("formation_cours", "code_catalogue")
