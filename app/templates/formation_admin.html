@@ -11,10 +11,26 @@
     {% if cours_en_attente %}
     <div class="formation-admin-list">
       {% for item in cours_en_attente %}
-      <article><div><h3>{{ item.titre }}</h3><p>{{ item.categorie }} · {{ item.matiere or item.langue }} · Créé le {{ item.date_creation.strftime("%d/%m/%Y") }}</p><p>{{ item.description }}</p></div><div class="formation-booking-actions"><form method="post" action="/formation/admin/cours/{{ item.id }}/publier"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button type="submit">Publier</button></form><form method="post" action="/formation/admin/cours/{{ item.id }}/rejeter"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><input name="motif" maxlength="500" placeholder="Motif de refus"><button type="submit">Refuser / archiver</button></form></div></article>
+      <article><div><h3>{{ item.titre }}</h3><p>{{ item.categorie }} · {{ item.matiere or item.langue }} · Créé le {{ item.date_creation.strftime("%d/%m/%Y") }}</p><p>{{ item.description }}</p>{% if item.code_catalogue %}<p class="formation-alert">Parcours de démarrage Mitaridala : vérifier les contenus et le niveau avant publication. Ce support n'est pas une validation d'un programme officiel.</p>{% endif %}</div><div class="formation-booking-actions"><form method="post" action="/formation/admin/cours/{{ item.id }}/publier"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><button type="submit">Publier</button></form><form method="post" action="/formation/admin/cours/{{ item.id }}/rejeter"><input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}"><input name="motif" maxlength="500" placeholder="Motif de refus"><button type="submit">Refuser / archiver</button></form></div></article>
       {% endfor %}
     </div>
     {% else %}<p class="formation-muted">Aucune proposition en attente.</p>{% endif %}
+  </section>
+  <section class="formation-management-list">
+    <div class="formation-section-head"><h2>Vérifications de majorité en attente</h2><span>{{ majorites_en_attente|length }}</span></div>
+    {% if majorites_en_attente %}
+    <div class="formation-admin-list">
+      {% for pair in majorites_en_attente %}
+      <article>
+        <div><h3>{{ pair[1].nom }}</h3><p>Compte #{{ pair[1].id }} · Déclaration reçue le {{ pair[0].date_declaration.strftime("%d/%m/%Y %H:%M") if pair[0].date_declaration else "date inconnue" }}</p><p>Vérifier la majorité hors plateforme selon la procédure d'administration. Ne pas demander ni conserver une copie de pièce d'identité dans Mitaridala.</p></div>
+        <form method="post" action="/formation/admin/profils/{{ pair[1].id }}/verifier-majorite">
+          <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}">
+          <button class="formation-button formation-button-primary" type="submit">Confirmer la majorité vérifiée</button>
+        </form>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}<p class="formation-muted">Aucune demande en attente.</p>{% endif %}
   </section>
   <section class="formation-management-list">
     <div class="formation-section-head"><h2>Signalements ouverts</h2><span>{{ signalements|length }}</span></div>
