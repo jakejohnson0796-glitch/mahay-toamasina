@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block titre %}Protection des apprenants — Centre de formation MITARIDALA{% endblock %}
+{% block main_classe %}main-clair main-clair-pleine-largeur{% endblock %}
+{% block contenu %}
+<link rel="stylesheet" href="/static/formation.css?v={{ version_asset('formation.css') }}">
+<main class="formation-page">
+  <p class="formation-breadcrumb"><a href="/formation">Centre de formation</a> / Protection</p>
+  <header class="formation-detail-hero">
+    <div>
+      <p class="formation-kicker">SÉCURITÉ ET CONSENTEMENT</p>
+      <h1>Protéger les apprenants</h1>
+      <p class="formation-detail-description">Les séances vidéo sont encadrées par des formateurs vérifiés. Les comptes mineurs ont des règles supplémentaires ; un responsable légal déjà lié et vérifié doit donner son accord pour chaque séance.</p>
+    </div>
+  </header>
+
+  {% if request.query_params.get("erreur") %}
+  <div class="formation-alert" role="alert">
+    {% set erreur = request.query_params.get("erreur") %}
+    {% if erreur == "age_requis" %}Déclare ton statut avant de réserver une séance vidéo.{% elif erreur == "majorite_en_attente" %}Ta demande de vérification de majorité attend l'examen d'un administrateur.{% elif erreur == "responsable_requis" %}Aucun responsable légal vérifié n'est actuellement lié à ton compte. Contacte ton établissement ou le support Mitaridala pour faire vérifier le lien familial.{% elif erreur == "majorite_hote_requise" %}Le formateur doit faire vérifier sa majorité avant de planifier ou d'animer une séance vidéo.{% elif erreur == "formateur_majeur_requis" %}Un formateur doit déclarer être majeur afin que l'administration puisse vérifier son statut.{% else %}La demande n'a pas pu être enregistrée. Vérifie ton accès et réessaie.{% endif %}
+  </div>
+  {% elif request.query_params.get("ok") %}
+  <div class="formation-alert formation-alert-success" role="status">Ta déclaration a été enregistrée.</div>
+  {% endif %}
+
+  {% if utilisateur.role.value == "etudiant" or est_formateur %}
+  <section class="formation-editor">
+    <p class="formation-kicker">MON PROFIL DE SÉCURITÉ</p>
+    <h2>Statut de majorité</h2>
+    {% if statut_age == "majeur_verifie" %}
+      <span class="formation-enrolled">Majorité vérifiée par l'administration</span>
+      <p>Ta majorité a été contrôlée par l'administration. Les règles ordinaires de réservation s'appliquent, sous réserve de l'approbation du formateur.</p>
+    {% elif statut_age == "majorite_en_attente" %}
+      <span class="formation-chip">Vérification en attente</span>
+      <p>Tu as déclaré être majeur. Un administrateur doit faire le contrôle hors plateforme avant d'autoriser les séances individuelles. Aucun document d'identité ne doit être téléversé ici.</p>
+    {% elif statut_age == "mineur" %}
+      <span class="formation-chip">Compte déclaré mineur</span>
+      <p>Les séances individuelles ne sont pas disponibles. Tu peux demander une place dans une séance de groupe, après accord d'un responsable légal vérifié et validation du formateur.</p>
+      <h3>Responsables légaux liés et vérifiés</h3>
+      {% if responsables %}
+      <ul>{% for pair in responsables %}<li>{{ pair[1].nom|e }} — lien vérifié</li>{% endfor %}</ul>
+      {% else %}
+      <p>Aucun responsable légal vérifié n'est lié à ton compte. Passe par l'espace Famille ou contacte le support pour que l'administration vérifie le lien.</p>
+      {% endif %}
+      <a class="formation-button formation-button-secondary" href="/famille">Ouvrir l'espace Famille</a>
+    {% else %}
+      <p>Déclare ton statut. La majorité ne donne pas immédiatement accès aux séances individuelles : l'administration doit la vérifier.</p>
+    {% endif %}
+
+    {% if statut_age != "majeur_verifie" and statut_age != "mineur" %}
+    <form method="post" action="/formation/protection/age" class="formation-form-stack">
+      <input type="hidden" name="_csrf" value="{{ jeton_csrf(request) }}">
+      {% if est_formateur %}
+      <p>Les formateurs doivent déclarer être majeurs. Un administrateur contrôle la majorité avant l'ouverture ou l'animation des salles vidéo.</p>
+      <input type="hidden" name="statut_age" value="majeur">
+      {% else %}
+      <fieldset>
+        <legend>Quel est ton statut ?</legend>
+        <label><input type="radio" name="statut_age" value="mineur" required> J'ai moins de 18 ans</label>
+        <label><input type="radio" name="statut_age" value="majeur" required> J'ai 18 ans ou plus</label>
+      </fieldset>
+      {% endif %}
+      <p class="formation-muted">Mitaridala ne demande pas ta date de naissance ni une copie de pièce d'identité dans ce formulaire. Une déclaration de majorité nécessite une vérification manuelle de l'administration.</p>
+      <button class="formation-button formation-button-primary" type="submit">Enregistrer ma déclaration</button>
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if est_responsable %}
+  <section class="formation-editor">
+    <p class="formation-kicker">ESPACE RESPONSABLE</p>
+    <h2>Accords pour les séances vidéo</h2>
+    <p>Consulte les demandes des enfants rattachés à ton compte par un lien familial actif et vérifié. Tu peux accepter, refuser ou retirer un accord.</p>
+    <a class="formation-button formation-button-primary" href="/formation/consentements">Consulter les consentements</a>
+  </section>
+  {% endif %}
+
+  {% if est_admin %}
+  <section class="formation-editor">
+    <h2>Supervision administrative</h2>
+    <p>La validation de majorité est effectuée hors plateforme. Ne conserve pas de copie de pièce d'identité dans les contenus de cours ou les signalements.</p>
+    <a class="formation-button formation-button-primary" href="/formation/admin">Ouvrir la modération</a>
+  </section>
+  {% endif %}
+
+  <section class="formation-safety">
+    <h2>Règles appliquées aux séances vidéo</h2>
+    <ul>
+      <li>Un formateur doit être vérifié et sa majorité contrôlée.</li>
+      <li>Un compte mineur ne peut pas réserver une séance individuelle.</li>
+      <li>Une séance avec un mineur est une séance de groupe et doit réunir au moins deux apprenants confirmés.</li>
+      <li>Un responsable légal lié et vérifié doit donner son accord pour la séance concernée.</li>
+      <li>La caméra et le micro restent désactivés jusqu'à l'action du participant ; les appels ne sont pas enregistrés par défaut.</li>
+      <li>Les coordonnées privées ne sont pas affichées et les signalements sont transmis à la modération.</li>
+    </ul>
+  </section>
+</main>
+{% endblock %}
