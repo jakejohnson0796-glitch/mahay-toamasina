@@ -932,6 +932,8 @@ def reserver_seance_formation(
     except IntegrityError:
         session.rollback()
         return RedirectResponse("/formation?erreur=reservation_concurrente", status_code=303)
+    if statut_age == "mineur" and not _consentement_mineur_ok(session, seance.id, utilisateur.id):
+        return RedirectResponse("/formation/protection?ok=consentement_en_attente", status_code=303)
     return RedirectResponse(
         "/formation?ok=demande_envoyee" if statut == "en_attente" else "/formation?ok=place_reservee",
         status_code=303,
@@ -1201,10 +1203,14 @@ def page_consentements_formation(request: Request, session: Session = Depends(ge
             and lien.responsable_id == responsable.id
             and lien.eleve_id == eleve.id
         ):
+            tuteur = session.get(Utilisateur, seance.tuteur_id)
+            cours = session.get(FormationCours, seance.cours_id) if seance.cours_id else None
             visibles.append({
                 "consentement": consentement,
                 "seance": seance,
                 "eleve_nom": _nom_public(eleve.nom),
+                "tuteur_nom": _nom_public(tuteur.nom if tuteur else ""),
+                "cours_titre": cours.titre if cours else None,
             })
     return templates.TemplateResponse(
         request,
