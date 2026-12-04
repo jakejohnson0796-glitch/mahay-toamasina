@@ -78,6 +78,7 @@
 {% endif %}
 {% if request.url.path in ["/connexion", "/inscription", "/mot-de-passe-oublie", "/mot-de-passe-oublie/code", "/connexion/2fa"] %}
 <link rel="stylesheet" href="/static/auth.css?v={{ version_asset('auth.css') }}">
+<link rel="stylesheet" href="/static/auth-premium.css?v={{ version_asset('auth-premium.css') }}">
 {% endif %}
 {% if request.url.path == "/mode-emploi" %}
 <link rel="stylesheet" href="/static/mode-emploi.css?v={{ version_asset('mode-emploi.css') }}">
