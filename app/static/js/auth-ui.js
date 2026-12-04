@@ -290,15 +290,9 @@
       if (optionScolaire) optionScolaire.required = false;
       if (etablissementScolaire) etablissementScolaire.required = false;
 
-      if (!profilChoisi()) {
-        setEtapeActive(1);
-      } else if (!compteComplet()) {
-        setEtapeActive(2);
-      } else if (profilActif && !academiqueComplete()) {
-        setEtapeActive(3);
-      } else {
-        setEtapeActive(4);
-      }
+      const panneauActuel = document.querySelector("[data-auth-panel].is-current");
+      const numeroEtape = Number(panneauActuel && panneauActuel.dataset.authPanel) || 1;
+      setEtapeActive(numeroEtape);
     }
 
     roleSelect.addEventListener("change", actualiser);
@@ -326,11 +320,194 @@
     roleSelect.value = roleSelectionnee ? roleSelectionnee.value : "";
     actualiser();
   }
+  function initialiserAssistantEtapes() {
+    const formulaire = document.getElementById("formulaire-inscription");
+    if (!formulaire) return;
+
+    const panneaux = Array.from(formulaire.querySelectorAll("[data-auth-panel]"));
+    const progression = formulaire.querySelector("[data-auth-progress]");
+    const statut = formulaire.querySelector("[data-auth-step-status]");
+    const titre = document.getElementById("titre-inscription");
+    const intro = document.getElementById("auth-step-intro");
+    const roleSelect = document.getElementById("role");
+    const modeResponsable = document.getElementById("mode_responsable");
+
+    if (panneaux.length !== 4 || !progression || !roleSelect || !titre) return;
+
+    const textes = {
+      1: {
+        titre: "Quel profil veux-tu créer ?",
+        intro: "Choisis ton profil et l’espace que tu souhaites découvrir en premier.",
+        statut: "Profil"
+      },
+      2: {
+        titre: "Créons ton compte.",
+        intro: "Quelques informations pour sécuriser ton accès à MITARIDALA.",
+        statut: "Compte"
+      },
+      3: {
+        titre: "Précisons ton parcours.",
+        intro: "Ces informations permettent d’adapter les cours, documents et espaces proposés à ton niveau.",
+        statut: "Études"
+      },
+      4: {
+        titre: "Ton espace est presque prêt.",
+        intro: "Relis les conditions et confirme la création de ton compte.",
+        statut: "Validation"
+      }
+    };
+
+    let etapeActuelle = 1;
+    let etapePrecedenteFinale = 3;
+
+    function parcoursDemande() {
+      const option = formulaire.querySelector('input[name="parcours_initial"]:checked');
+      return option ? option.value : "academique";
+    }
+
+    function profilSelectionne() {
+      const option = formulaire.querySelector('input[name="role"]:checked');
+      return option ? option.value : roleSelect.value;
+    }
+
+    function doitAfficherParcoursAcademique() {
+      const estResponsable = Boolean(modeResponsable && modeResponsable.checked);
+      const role = profilSelectionne();
+      const formation = role === "etudiant" && parcoursDemande() === "formation";
+      return !estResponsable && !formation && (role === "etudiant" || role === "professeur");
+    }
+
+    function champDansSousSectionMasquee(champ, panneau) {
+      let parent = champ.parentElement;
+      while (parent && parent !== panneau) {
+        if (parent.hidden) return true;
+        parent = parent.parentElement;
+      }
+      return false;
+    }
+
+    function validerPanneau(panneau) {
+      const champs = Array.from(panneau.querySelectorAll("input, select, textarea"));
+      for (const champ of champs) {
+        if (!champ.willValidate || champ.disabled || champDansSousSectionMasquee(champ, panneau)) continue;
+        if (!champ.checkValidity()) {
+          champ.reportValidity();
+          champ.focus();
+          return false;
+        }
+      }
+      return true;
+    }
+
+    function actualiserProgression() {
+      const etapes = Array.from(progression.querySelectorAll("[data-step]"));
+      etapes.forEach(function (element) {
+        const numero = Number(element.dataset.step);
+        element.classList.toggle("is-active", numero === etapeActuelle);
+        element.classList.toggle("is-complete", numero < etapeActuelle);
+        if (numero === etapeActuelle) {
+          element.setAttribute("aria-current", "step");
+        } else {
+          element.removeAttribute("aria-current");
+        }
+      });
+      progression.setAttribute("aria-label", "Étape " + etapeActuelle + " sur 4");
+      if (statut) {
+        statut.textContent = "Étape " + etapeActuelle + " sur 4 · " + textes[etapeActuelle].statut;
+      }
+    }
+
+    function afficherEtape(numero, deplacement) {
+      if (numero === 3 && !doitAfficherParcoursAcademique()) numero = 4;
+      etapeActuelle = Math.min(4, Math.max(1, numero));
+
+      panneaux.forEach(function (panneau) {
+        const actif = Number(panneau.dataset.authPanel) === etapeActuelle;
+        panneau.hidden = !actif;
+        panneau.classList.toggle("is-current", actif);
+      });
+
+      titre.textContent = textes[etapeActuelle].titre;
+      if (intro) intro.textContent = textes[etapeActuelle].intro;
+      actualiserProgression();
+
+      if (deplacement) {
+        titre.focus({ preventScroll: true });
+        titre.scrollIntoView({
+          behavior: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+          block: "start"
+        });
+      }
+    }
+
+    function avancer() {
+      const panneau = panneaux.find(function (element) {
+        return Number(element.dataset.authPanel) === etapeActuelle;
+      });
+      if (!panneau || !validerPanneau(panneau)) return;
+
+      if (etapeActuelle === 1) {
+        afficherEtape(2, true);
+      } else if (etapeActuelle === 2) {
+        etapePrecedenteFinale = doitAfficherParcoursAcademique() ? 3 : 2;
+        afficherEtape(doitAfficherParcoursAcademique() ? 3 : 4, true);
+      } else if (etapeActuelle === 3) {
+        etapePrecedenteFinale = 3;
+        afficherEtape(4, true);
+      }
+    }
+
+    formulaire.querySelectorAll("[data-auth-next]").forEach(function (bouton) {
+      bouton.addEventListener("click", avancer);
+    });
+    formulaire.querySelectorAll("[data-auth-back]").forEach(function (bouton) {
+      bouton.addEventListener("click", function () {
+        if (etapeActuelle === 4) {
+          afficherEtape(etapePrecedenteFinale, true);
+        } else {
+          afficherEtape(etapeActuelle - 1, true);
+        }
+      });
+    });
+
+    // Entrée passe à l'étape suivante au lieu de soumettre prématurément tout le formulaire.
+    formulaire.addEventListener("keydown", function (evenement) {
+      if (
+        evenement.key === "Enter" &&
+        etapeActuelle !== 4 &&
+        evenement.target.tagName !== "TEXTAREA" &&
+        evenement.target.tagName !== "BUTTON"
+      ) {
+        evenement.preventDefault();
+        avancer();
+      }
+    });
+
+    // Filet de sécurité : aucune soumission ne peut contourner les étapes côté interface.
+    formulaire.addEventListener("submit", function (evenement) {
+      if (etapeActuelle !== 4) {
+        evenement.preventDefault();
+        avancer();
+        return;
+      }
+      const panneauFinal = panneaux.find(function (element) {
+        return Number(element.dataset.authPanel) === 4;
+      });
+      if (!panneauFinal || !validerPanneau(panneauFinal)) {
+        evenement.preventDefault();
+      }
+    });
+
+    formulaire.dataset.wizardEnhanced = "true";
+    afficherEtape(1, false);
+  }
+
   function initialiser() {
     initialiserTelephone();
     initialiserMotDePasse();
     initialiserForceMotDePasse();
     initialiserRoleEtProgression();
+    initialiserAssistantEtapes();
   }
 
   if (document.readyState === "loading") {
