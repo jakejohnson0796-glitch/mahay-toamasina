@@ -211,14 +211,14 @@ class TestSelectsVides(unittest.TestCase):
 
     def test_eleve_peut_choisir_le_centre_formation_sans_cycle_academique(self):
         client, response = self._inscrire_profil(
-            "0340000115", parcours_initial="formation"
+            "0340000118", parcours_initial="formation"
         )
         self.assertEqual(response.status_code, 303, response.text[:300])
         self.assertEqual(response.headers["location"], "/formation")
 
         with Session(engine) as session:
             user = session.exec(
-                select(Utilisateur).where(Utilisateur.telephone == "0340000115")
+                select(Utilisateur).where(Utilisateur.telephone == "0340000118")
             ).first()
             self.assertIsNotNone(user)
             self.assertEqual(user.role, RoleUtilisateur.ETUDIANT)
