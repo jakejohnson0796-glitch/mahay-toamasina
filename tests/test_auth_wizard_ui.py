@@ -18,7 +18,7 @@ def test_inscription_est_un_vrai_assistant_en_quatre_etapes():
         assert f'data-step="{step}"' in template
     assert template.count("data-wizard-next") == 3
     assert template.count("data-wizard-prev") == 3
-    assert "data-wizard-step" in wizard
+    assert "form.dataset.wizardStep" in wizard
     assert "etapeValide(currentStep)" in wizard
     assert "reportValidity()" in wizard
     assert template.count('type="submit"') == 1
