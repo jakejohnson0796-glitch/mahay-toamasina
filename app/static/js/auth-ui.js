@@ -107,6 +107,8 @@
     const roleField = document.getElementById("bloc-choix-profil");
     const roleOptions = Array.from(document.querySelectorAll('input[name="role"]'));
     const roleCards = Array.from(document.querySelectorAll(".auth-profile-card"));
+    const blocChoixParcours = document.getElementById("bloc-choix-parcours");
+    const parcoursOptions = Array.from(document.querySelectorAll('input[name="parcours_initial"]'));
     const blocAcademique = document.getElementById("bloc-academique");
     const cycleSelect = document.getElementById("cycle_education");
     const blocUniversite = document.getElementById("bloc-universite");
@@ -162,8 +164,13 @@
     }
 
     function estProfilAvecParcours() {
+      const parcoursFormation = roleSelect.value === "etudiant" &&
+        parcoursOptions.some(function (option) {
+          return option.checked && option.value === "formation";
+        });
       return !(modeResponsable && modeResponsable.checked) &&
-        (roleSelect.value === "etudiant" || roleSelect.value === "professeur");
+        (roleSelect.value === "etudiant" || roleSelect.value === "professeur") &&
+        !parcoursFormation;
     }
 
     function profilChoisi() {
@@ -211,8 +218,16 @@
     }
 
     function actualiser() {
-      const profilActif = estProfilAvecParcours();
       const estResponsable = Boolean(modeResponsable && modeResponsable.checked);
+      const peutChoisirParcours = !estResponsable && roleSelect.value === "etudiant";
+      if (!peutChoisirParcours) {
+        const parcoursAcademique = parcoursOptions.find(function (option) {
+          return option.value === "academique";
+        });
+        if (parcoursAcademique) parcoursAcademique.checked = true;
+      }
+      if (blocChoixParcours) blocChoixParcours.hidden = !peutChoisirParcours;
+      const profilActif = estProfilAvecParcours();
       if (roleField) roleField.hidden = estResponsable;
       if (roleSelect) roleSelect.disabled = estResponsable;
       roleOptions.forEach(function (option) {
@@ -295,6 +310,9 @@
       });
     });
     if (modeResponsable) modeResponsable.addEventListener("change", actualiser);
+    parcoursOptions.forEach(function (option) {
+      option.addEventListener("change", actualiser);
+    });
     if (cycleSelect) cycleSelect.addEventListener("change", actualiser);
     champsCompte.forEach(function (champ) {
       champ.addEventListener("input", actualiser);

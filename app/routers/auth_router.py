@@ -127,6 +127,26 @@ def _consommer_code_reinitialisation(
 CYCLES_ENSEIGNEMENT_VALIDES = frozenset({"primaire", "college", "lycee", "universite"})
 
 
+def normaliser_parcours_initial(
+    parcours_initial: Optional[str],
+    *,
+    profil_demande: str,
+    est_responsable: bool,
+) -> Optional[str]:
+    """Valide l'espace d'arrivée sans créer de rôle ni modifier les permissions.
+
+    Seul un compte apprenant standard peut choisir le Centre de formation.
+    Les demandes de profil professionnel et les responsables légaux restent
+    dans leur parcours de validation habituel.
+    """
+    valeur = (parcours_initial or "academique").strip().lower()
+    if valeur not in {"academique", "formation"}:
+        return None
+    if valeur == "formation" and profil_demande == "eleve" and not est_responsable:
+        return "formation"
+    return "academique"
+
+
 def normaliser_cycles_enseignes(
     cycle_principal: Optional[str],
     cycles_selectionnes: Optional[list[str]],
@@ -179,6 +199,7 @@ def inscription(
     mot_de_passe: str = Form(...),
     role: RoleUtilisateur = Form(RoleUtilisateur.ETUDIANT),
     mode_responsable: str = Form(""),
+    parcours_initial: str = Form("academique"),
     mention_id: Optional[str] = Form(None),
     filiere_id: Optional[str] = Form(None),
     universite_id: Optional[str] = Form(None),
@@ -282,6 +303,22 @@ def inscription(
         est_demande_sponsor = False
         est_demande_responsable = True
 
+    parcours_initial_nettoye = normaliser_parcours_initial(
+        parcours_initial,
+        profil_demande=profil_demande,
+        est_responsable=est_responsable,
+    )
+    if parcours_initial_nettoye is None:
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            _contexte_formulaire_inscription(
+                session, "Le parcours sélectionné n’est pas reconnu. Choisissez un espace valide."
+            ),
+            status_code=400,
+        )
+    parcours_formation = parcours_initial_nettoye == "formation"
+
     # Compatibilité avec les anciens formulaires/tests et liens : un choix
     # universitaire historique est interprété comme le cycle université si
     # le nouvel attribut cycle_education n'est pas encore envoyé.
@@ -310,8 +347,10 @@ def inscription(
     option_scolaire_obj = None
     etablissement_scolaire_obj = None
 
-    if profil_demande in {"sponsor", "repetiteur", "responsable"}:
-        # Les comptes sponsor, répétiteur et responsable n'ont pas de rattachement pédagogique.
+    if profil_demande in {"sponsor", "repetiteur", "responsable"} or parcours_formation:
+        # Les comptes sponsor, répétiteur et responsable ainsi que les élèves
+        # choisissant le Centre de formation n'ont pas besoin d'un rattachement
+        # scolaire/universitaire pour créer leur compte.
         universite_id_nettoye = None
         composante_id_nettoye = None
         mention_id_nettoye = None
@@ -562,6 +601,8 @@ def inscription(
     if utilisateur.role == RoleUtilisateur.REPETITEUR:
         return RedirectResponse("/dashboard", status_code=303)
     if utilisateur.role == RoleUtilisateur.ETUDIANT:
+        if parcours_formation:
+            return RedirectResponse("/formation", status_code=303)
         return RedirectResponse("/bienvenue", status_code=303)
     return RedirectResponse("/", status_code=303)
 

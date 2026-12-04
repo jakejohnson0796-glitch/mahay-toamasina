@@ -143,3 +143,42 @@ def test_nouveaux_libelles_de_la_galerie_sont_traduits_en_malgache_et_anglais():
         assert language.count(f'"{libelle}":') == 2, (
             f"Le libellé doit exister dans les dictionnaires malagasy et anglais : {libelle}"
         )
+
+
+
+def test_formation_est_un_espace_de_depart_et_non_un_nouveau_role():
+    template = lire("app/templates/register.html")
+    route = lire("app/routers/auth_router.py")
+    ui = lire("app/static/js/auth-ui.js")
+
+    assert 'id="bloc-choix-parcours"' in template
+    assert 'name="parcours_initial" value="academique"' in template
+    assert 'name="parcours_initial" value="formation"' in template
+    assert "cours particuliers" in template.lower()
+    assert "tuteur IA" in template
+    assert 'parcours_initial: str = Form("academique")' in route
+    assert "normaliser_parcours_initial(" in route
+    assert 'profil_demande == "eleve"' in route
+    assert 'return RedirectResponse("/formation", status_code=303)' in route
+    assert "parcoursOptions" in ui
+    assert "blocChoixParcours.hidden = !peutChoisirParcours" in ui
+    assert "parcoursFormation" in ui
+    # Le choix du Centre de formation ne doit pas introduire un rôle utilisateur.
+    assert "FORMATION = " not in lire("app/models.py")
+
+
+def test_nouveaux_espaces_inscription_sont_traduits_en_malgache_et_anglais():
+    language = lire("app/static/js/langue.js")
+    libelles = [
+        "Quel espace veux-tu découvrir en premier ?",
+        "Tu peux utiliser les deux espaces avec le même compte. Choisis simplement celui que tu souhaites ouvrir après ton inscription.",
+        "Parcours scolaire et universitaire",
+        "Cours, documents, révisions, cercles et classes virtuelles selon ton niveau.",
+        "Centre de formation",
+        "Cours particuliers, langues et séances individuelles ou en petit groupe, avec accompagnement humain et tuteur IA.",
+        "Les deux espaces restent accessibles avec ton compte. Les réservations et séances en direct restent soumises aux contrôles de sécurité et, lorsqu’il le faut, au consentement d’un responsable légal.",
+    ]
+    for libelle in libelles:
+        assert language.count(f'"{libelle}":') == 2, (
+            f"Le libellé doit exister dans les dictionnaires malagasy et anglais : {libelle}"
+        )

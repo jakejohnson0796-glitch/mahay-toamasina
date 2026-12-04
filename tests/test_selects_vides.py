@@ -182,7 +182,7 @@ class TestSelectsVides(unittest.TestCase):
 
     def _inscrire_profil(
         self, telephone, *, role="etudiant", responsable=False,
-        cycle=None, niveau_scolaire_id=None
+        cycle=None, niveau_scolaire_id=None, parcours_initial=None
     ):
         client = TestClient(app)
         jeton = _jeton_csrf(client, "/inscription")
@@ -200,8 +200,52 @@ class TestSelectsVides(unittest.TestCase):
             donnees["cycle_education"] = cycle
         if niveau_scolaire_id is not None:
             donnees["niveau_scolaire_id"] = str(niveau_scolaire_id)
+        if parcours_initial is not None:
+            donnees["parcours_initial"] = parcours_initial
         response = client.post("/inscription", data=donnees, follow_redirects=False)
         return client, response
+
+    def test_eleve_peut_choisir_le_centre_formation_sans_cycle_academique(self):
+        client, response = self._inscrire_profil(
+            "0340000115", parcours_initial="formation"
+        )
+        self.assertEqual(response.status_code, 303, response.text[:300])
+        self.assertEqual(response.headers["location"], "/formation")
+
+        with Session(engine) as session:
+            user = session.exec(
+                select(Utilisateur).where(Utilisateur.telephone == "0340000115")
+            ).first()
+            self.assertIsNotNone(user)
+            self.assertEqual(user.role, RoleUtilisateur.ETUDIANT)
+            self.assertEqual(user.profil_souhaite, "eleve")
+            self.assertIsNone(user.cycle_education)
+            self.assertIsNone(user.niveau_scolaire_id)
+
+    def test_choix_formation_ne_contourne_pas_la_validation_du_profil_enseignant(self):
+        client, response = self._inscrire_profil(
+            "0340000116", role="professeur", parcours_initial="formation"
+        )
+        # Le choix Formation est réservé à l'apprenant standard : le candidat
+        # enseignant reste soumis à la sélection de son cycle et à la validation.
+        self.assertEqual(response.status_code, 200)
+        with Session(engine) as session:
+            user = session.exec(
+                select(Utilisateur).where(Utilisateur.telephone == "0340000116")
+            ).first()
+            self.assertIsNone(user)
+
+    def test_parcours_initial_inconnu_est_refuse(self):
+        client, response = self._inscrire_profil(
+            "0340000117", parcours_initial="administrateur"
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("parcours sélectionné", response.text.lower())
+        with Session(engine) as session:
+            user = session.exec(
+                select(Utilisateur).where(Utilisateur.telephone == "0340000117")
+            ).first()
+            self.assertIsNone(user)
 
     def test_inscription_sponsor_attend_validation_et_ne_peut_pas_ouvrir_dashboard(self):
         client, response = self._inscrire_profil("0340000111", role="sponsor")
