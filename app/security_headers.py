@@ -88,7 +88,7 @@ def _construire_csp(nonce: str) -> str:
         connect_sources.extend(["ws://localhost:*", "ws://127.0.0.1:*"])
 
     connect_sources = list(dict.fromkeys(connect_sources))
-    img_sources = ["'self'", "data:"]
+    img_sources = ["'self'", "data:", "https://thumb.wikimedia.org"]
     if supabase_origin:
         img_sources.append(supabase_origin)
 
