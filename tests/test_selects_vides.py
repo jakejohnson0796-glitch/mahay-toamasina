@@ -184,7 +184,11 @@ class TestSelectsVides(unittest.TestCase):
         self, telephone, *, role="etudiant", responsable=False,
         cycle=None, niveau_scolaire_id=None, parcours_initial=None
     ):
-        client = TestClient(app)
+        # Chaque scénario d'inscription utilise une IP de test distincte.
+        # Le limiteur anti-abus reste activé et inchangé ; les tests ne doivent
+        # pas se bloquer mutuellement en partageant l'IP générique TestClient.
+        octet_ip = int(telephone[-3:]) % 254 + 1
+        client = TestClient(app, client=(f"192.0.2.{octet_ip}", 12345))
         jeton = _jeton_csrf(client, "/inscription")
         donnees = {
             "nom": f"Compte {telephone}",
