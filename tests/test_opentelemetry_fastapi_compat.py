@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_fastapi_legacy_logging_api_is_pinned_to_compatible_opentelemetry():
     requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
-    assert "opentelemetry-api==1.45.0" in requirements
+    assert "opentelemetry-api==1.45.2" in requirements
 
     signature = inspect.signature(_logs.get_logger)
     parameters = list(signature.parameters.values())
