@@ -52,8 +52,16 @@ def test_choix_profil_synchronise_les_champs_academiques_et_la_progression():
     assert 'roleSelect.dispatchEvent(new Event("change", { bubbles: true }))' in ui
     assert 'const profile = document.getElementById("role")' in scolaire
     assert 'data-step="4"' in template
-    assert "setEtapeActive(4)" in ui
-    assert "profilChoisi()" in ui
+    # La progression est maintenant pilotée par l'assistant à quatre étapes.
+    # Le rôle reste synchronisé avec les cartes et l'étape académique est
+    # sautée uniquement lorsque le profil/parcours ne la nécessite pas.
+    assert "setEtapeActive(numeroEtape)" in ui
+    assert "function profilSelectionne()" in ui
+    assert 'const role = profilSelectionne()' in ui
+    assert "function actualiserProgression()" in ui
+    assert 'element.classList.toggle("is-active", numero === etapeActuelle)' in ui
+    assert "function afficherEtape(numero, deplacement)" in ui
+    assert "if (numero === 3 && !doitAfficherParcoursAcademique()) numero = 4;" in ui
 
 
 def test_parent_responsable_reste_un_parcours_distinct_et_valide():
