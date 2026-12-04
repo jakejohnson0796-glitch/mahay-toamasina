@@ -127,6 +127,26 @@
               <p class="auth-role-note" id="validation-profils-aide">L’élève / étudiant peut commencer immédiatement. Les demandes de professeur, enseignant, répétiteur et sponsor sont vérifiées par l’administration avant l’accès à l’espace correspondant. Le choix du profil n’accorde jamais de droits automatiquement.</p>
             </fieldset>
 
+            <fieldset id="bloc-choix-parcours" class="auth-field auth-parcours-selection" aria-describedby="parcours-selection-aide" hidden>
+              <legend>Quel espace veux-tu découvrir en premier ?</legend>
+              <p class="auth-parcours-intro">Tu peux utiliser les deux espaces avec le même compte. Choisis simplement celui que tu souhaites ouvrir après ton inscription.</p>
+              <div class="auth-parcours-grid">
+                <label class="auth-parcours-card">
+                  <input type="radio" name="parcours_initial" value="academique" checked>
+                  <span class="auth-parcours-icon" aria-hidden="true">📚</span>
+                  <span class="auth-parcours-copy"><strong>Parcours scolaire et universitaire</strong><small>Cours, documents, révisions, cercles et classes virtuelles selon ton niveau.</small></span>
+                  <span class="auth-parcours-check" aria-hidden="true">✓</span>
+                </label>
+                <label class="auth-parcours-card">
+                  <input type="radio" name="parcours_initial" value="formation">
+                  <span class="auth-parcours-icon" aria-hidden="true">🎓</span>
+                  <span class="auth-parcours-copy"><strong>Centre de formation</strong><small>Cours particuliers, langues et séances individuelles ou en petit groupe, avec accompagnement humain et tuteur IA.</small></span>
+                  <span class="auth-parcours-check" aria-hidden="true">✓</span>
+                </label>
+              </div>
+              <p class="auth-help" id="parcours-selection-aide">Les deux espaces restent accessibles avec ton compte. Les réservations et séances en direct restent soumises aux contrôles de sécurité et, lorsqu’il le faut, au consentement d’un responsable légal.</p>
+            </fieldset>
+
             <div class="auth-field auth-profile-responsable">
               <label class="auth-profile-responsable-card" for="mode_responsable">
                 <input type="checkbox" id="mode_responsable" name="mode_responsable" value="oui">
