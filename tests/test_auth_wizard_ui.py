@@ -21,7 +21,7 @@ def test_inscription_est_un_vrai_assistant_en_quatre_etapes():
     assert "data-wizard-step" in wizard
     assert "etapeValide(currentStep)" in wizard
     assert "reportValidity()" in wizard
-    assert 'type="submit"' in template
+    assert template.count('type="submit"') == 1
     assert 'data-wizard-panel="4"' in template
 
 
