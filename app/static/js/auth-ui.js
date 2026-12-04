@@ -502,12 +502,24 @@
     afficherEtape(1, false);
   }
 
+  function initialiserGaleriePhotos() {
+    document.querySelectorAll(".auth-school-scene img[data-fallback-src]").forEach(function (image) {
+      image.addEventListener("error", function () {
+        const fallback = image.dataset.fallbackSrc;
+        if (!fallback || image.dataset.fallbackUsed === "true") return;
+        image.dataset.fallbackUsed = "true";
+        image.src = fallback;
+      }, { once: true });
+    });
+  }
+
   function initialiser() {
     initialiserTelephone();
     initialiserMotDePasse();
     initialiserForceMotDePasse();
     initialiserRoleEtProgression();
     initialiserAssistantEtapes();
+    initialiserGaleriePhotos();
   }
 
   if (document.readyState === "loading") {
