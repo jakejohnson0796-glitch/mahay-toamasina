@@ -20,27 +20,40 @@
         pour découvrir un parcours d’inscription adapté à tes besoins.
       </p>
 
-      <div class="auth-school-gallery" role="group" aria-label="Les apprenants malagasy, du primaire à l’université">
-        <figure class="auth-school-scene">
-          <img src="{{ url_for('static', path='images/mitaridala-primaire.webp') }}"
-               alt="Écoliers malagasy du primaire se rendant à l’école avec leurs sacs."
-               width="180" height="225" decoding="async">
-          <figcaption><strong>Primaire</strong><span>Les premiers apprentissages</span></figcaption>
+      <p class="auth-school-note auth-school-gallery-title">Un même chemin, du primaire à l’université.</p>
+      <div class="auth-school-gallery" role="group" aria-label="Photographies de communautés éducatives à Madagascar">
+        <figure class="auth-school-scene auth-school-scene-feature">
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Eleves_d%27une_%C3%A9cole_communautaire.jpg/1280px-Eleves_d%27une_%C3%A9cole_communautaire.jpg"
+               alt="Des élèves malgaches réunis autour d’un livre dans une école communautaire à Antrema, Mahajanga."
+               width="1280" height="960" fetchpriority="high" decoding="async" data-fallback-src="{{ url_for('static', path='images/mitaridala-primaire.webp') }}">
+          <figcaption>
+            <strong>Apprendre ensemble</strong>
+            <span>École communautaire · Antrema, Mahajanga</span>
+            <small class="auth-photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Eleves_d%27une_%C3%A9cole_communautaire.jpg" target="_blank" rel="noopener noreferrer">Photo Lalinah · CC BY 4.0 · Crédit et licence</a></small>
+          </figcaption>
         </figure>
         <figure class="auth-school-scene">
-          <img src="{{ url_for('static', path='images/mitaridala-college.webp') }}"
-               alt="Élèves malagasy du collège allant en cours avec leurs cahiers."
-               width="180" height="225" decoding="async">
-          <figcaption><strong>Collège</strong><span>Grandir et progresser</span></figcaption>
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG/1280px-Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG"
+               alt="Une enseignante et des élèves d’une école primaire publique d’Antsiranana travaillent avec des ardoises."
+               width="1280" height="960" loading="lazy" decoding="async" data-fallback-src="{{ url_for('static', path='images/mitaridala-college.webp') }}">
+          <figcaption>
+            <strong>Grandir et progresser</strong>
+            <span>École publique · Antsiranana</span>
+            <small class="auth-photo-credit"><a href="https://commons.wikimedia.org/wiki/File:Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG" target="_blank" rel="noopener noreferrer">Photo Lemurbaby · CC BY-SA 3.0 · Crédit et licence</a></small>
+          </figcaption>
         </figure>
         <figure class="auth-school-scene">
-          <img src="{{ url_for('static', path='images/mitaridala-universite.webp') }}"
-               alt="Étudiants malagasy de l’université marchant vers le campus avec leurs livres."
-               width="180" height="225" decoding="async">
-          <figcaption><strong>Université</strong><span>Construire son avenir</span></figcaption>
+          <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/%C3%89tudiants.jpg/1280px-%C3%89tudiants.jpg"
+               alt="Un groupe d’étudiants malgaches en sciences pose devant un bâtiment après une sortie de terrain."
+               width="1280" height="960" loading="lazy" decoding="async" data-fallback-src="{{ url_for('static', path='images/mitaridala-universite.webp') }}">
+          <figcaption>
+            <strong>Construire son avenir</strong>
+            <span>Étudiants en sciences · Madagascar</span>
+            <small class="auth-photo-credit"><a href="https://commons.wikimedia.org/wiki/File:%C3%89tudiants.jpg" target="_blank" rel="noopener noreferrer">Photo Jogopla · CC BY-SA 4.0 · Crédit et licence</a></small>
+          </figcaption>
         </figure>
       </div>
-      <p class="auth-school-note">Un même chemin, du primaire à l’université.</p>
+      <p class="auth-school-note">Des visages, des écoles et des parcours réels de Madagascar. Les crédits photo et licences sont indiqués sur chaque image.</p>
 
       <div class="auth-benefices" aria-label="Les possibilités offertes par MITARIDALA">
         <div class="auth-benefice"><span class="auth-benefice-icon">01</span><span>Apprendre, réviser et progresser avec un espace étudiant.</span></div>
@@ -63,15 +76,16 @@
         </div>
 
         <div class="auth-card-main">
-          <h2 id="titre-inscription">Quel profil veux-tu créer ?</h2>
-          <p class="auth-card-intro">Commence par choisir ton rôle. Les informations demandées ensuite s’adapteront à ton choix.</p>
+          <h2 id="titre-inscription" tabindex="-1">Quel profil veux-tu créer ?</h2>
+          <p class="auth-card-intro" id="auth-step-intro">Commence par choisir ton rôle. Les informations demandées ensuite s’adapteront à ton choix.</p>
 
           <div class="auth-progress" data-auth-progress aria-label="Progression de l’inscription">
             <div class="auth-step is-active" data-step="1"><span class="auth-step-num">01</span><span class="auth-step-label">Profil</span></div>
             <div class="auth-step" data-step="2"><span class="auth-step-num">02</span><span class="auth-step-label">Compte</span></div>
-            <div class="auth-step" data-step="3"><span class="auth-step-num">03</span><span class="auth-step-label">Parcours</span></div>
-            <div class="auth-step" data-step="4"><span class="auth-step-num">04</span><span class="auth-step-label">Finaliser</span></div>
+            <div class="auth-step" data-step="3"><span class="auth-step-num">03</span><span class="auth-step-label">Études</span></div>
+            <div class="auth-step" data-step="4"><span class="auth-step-num">04</span><span class="auth-step-label">Validation</span></div>
           </div>
+          <p class="auth-step-status" data-auth-step-status aria-live="polite">Étape 1 sur 4 · Profil</p>
 
           {% if erreur %}
           <div class="auth-alert auth-alert-error" role="alert">{{ erreur }}</div>
@@ -94,6 +108,7 @@
               <option value="sponsor">Sponsor / partenaire</option>
             </select>
 
+            <section class="auth-wizard-panel is-current" data-auth-panel="1" aria-label="Étape 1 : choix du profil">
             <fieldset id="bloc-choix-profil" class="auth-field auth-profile-selection" aria-describedby="profil-selection-aide validation-profils-aide">
               <legend>À qui s’adresse ce compte ? <span class="auth-required" aria-hidden="true">*</span></legend>
               <p class="auth-profile-intro">Sélectionne le profil qui correspond à ton utilisation de MITARIDALA.</p>
@@ -154,7 +169,13 @@
                 <span class="auth-profile-copy"><strong>Parent / responsable légal</strong><small>Demander un espace famille, soumis à validation administrative et vérification du lien avec chaque enfant.</small></span>
               </label>
             </div>
+            <div class="auth-wizard-actions auth-wizard-actions-next">
+              <span class="auth-wizard-hint">Tu pourras compléter tes informations plus tard.</span>
+              <button type="button" class="bouton bouton-primaire auth-wizard-next" data-auth-next>Continuer <span aria-hidden="true">→</span></button>
+            </div>
+            </section>
 
+            <section class="auth-wizard-panel" data-auth-panel="2" aria-label="Étape 2 : informations du compte">
             <div class="auth-section">
               <div class="auth-section-head">
                 <div>
@@ -199,12 +220,18 @@
                 <div class="auth-password-meter" data-password-meter data-score="0" aria-hidden="true">
                   <span></span><span></span><span></span><span></span>
                 </div>
-                <p class="auth-password-label" id="mot-de-passe-force" aria-live="polite">Commencez à saisir votre mot de passe.</p>
+                <p class="auth-password-label" id="mot-de-passe-force" data-password-label aria-live="polite">Commencez à saisir votre mot de passe.</p>
                 <p class="auth-help" id="mot-de-passe-aide">8 à 72 caractères. Le contrôle visuel est indicatif ; la validation définitive reste côté serveur.</p>
               </div>
 
             </div>
+            <div class="auth-wizard-actions">
+              <button type="button" class="auth-wizard-back" data-auth-back>← Retour</button>
+              <button type="button" class="bouton bouton-primaire auth-wizard-next" data-auth-next>Continuer <span aria-hidden="true">→</span></button>
+            </div>
+            </section>
 
+            <section class="auth-wizard-panel" data-auth-panel="3" aria-label="Étape 3 : parcours académique">
             <div id="bloc-academique" class="auth-section auth-academic" data-academic-section>
               <div class="auth-section-head">
                 <div>
@@ -324,7 +351,13 @@
                 </div>
               </div>
             </div>
+            <div class="auth-wizard-actions">
+              <button type="button" class="auth-wizard-back" data-auth-back>← Retour</button>
+              <button type="button" class="bouton bouton-primaire auth-wizard-next" data-auth-next>Continuer <span aria-hidden="true">→</span></button>
+            </div>
+            </section>
 
+            <section class="auth-wizard-panel" data-auth-panel="4" aria-label="Étape 4 : finalisation">
             <section class="auth-legal-consent" aria-labelledby="titre-acceptation-conditions">
               <h3 id="titre-acceptation-conditions">Avant de créer votre compte</h3>
               <div class="auth-legal-checkbox">
@@ -336,8 +369,12 @@
               <p id="conditions-aide" class="auth-legal-aide">Documents à lire avant inscription : <a href="/cadre-legal#confidentialite" target="_blank" rel="noopener">Notice de confidentialité</a> · <a href="/cadre-legal#mentions-legales" target="_blank" rel="noopener">Mentions légales</a>.</p>
             </section>
 
-            <button class="bouton bouton-primaire auth-submit" type="submit">Créer mon compte</button>
+            <div class="auth-wizard-actions auth-wizard-actions-final">
+              <button type="button" class="auth-wizard-back" data-auth-back>← Retour</button>
+              <button class="bouton bouton-primaire auth-submit" type="submit">Créer mon compte <span aria-hidden="true">→</span></button>
+            </div>
             <div class="auth-submit-meta"><span class="auth-submit-meta-dot" aria-hidden="true"></span><span>Création protégée contre les abus automatisés</span></div>
+            </section>
           </form>
 
           <p class="auth-switch">Déjà inscrit(e) ? <a href="/connexion"><strong>Se connecter</strong></a></p>
