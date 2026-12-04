@@ -18,6 +18,7 @@ function fixture() {
   <p id="auth-step-intro">Bienvenue</p>
   <div data-auth-progress><span data-step="1">1</span><span data-step="2">2</span><span data-step="3">3</span><span data-step="4">4</span></div>
   <p data-auth-step-status aria-live="polite"></p>
+  <figure class="auth-school-scene"><img id="signup-photo-smoke" src="about:blank" data-fallback-src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt=""></figure>
   <form id="formulaire-inscription" action="/inscription" method="post">
     <select id="role" class="auth-profile-sync">
       <option value="">Choisir</option><option value="etudiant">Élève</option><option value="professeur">Enseignant</option><option value="repetiteur">Répétiteur</option><option value="sponsor">Sponsor</option>
@@ -85,6 +86,8 @@ function fixture() {
 async function createPage(browser) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.setContent(fixture(), { waitUntil: "domcontentloaded" });
+  await page.locator("#signup-photo-smoke").evaluate((image) => image.dispatchEvent(new Event("error")));
+  assert.equal(await page.locator("#signup-photo-smoke").getAttribute("src"), "data:image/gif;base64,R0lGODlhAQABAAAAACw=", "La photo doit retomber sur le visuel local si Wikimedia est indisponible.");
   return page;
 }
 
