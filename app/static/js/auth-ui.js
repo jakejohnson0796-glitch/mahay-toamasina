@@ -325,8 +325,8 @@
     if (!formulaire) return;
 
     const panneaux = Array.from(formulaire.querySelectorAll("[data-auth-panel]"));
-    const progression = formulaire.querySelector("[data-auth-progress]");
-    const statut = formulaire.querySelector("[data-auth-step-status]");
+    const progression = document.querySelector("[data-auth-progress]");
+    const statut = document.querySelector("[data-auth-step-status]");
     const titre = document.getElementById("titre-inscription");
     const intro = document.getElementById("auth-step-intro");
     const roleSelect = document.getElementById("role");
