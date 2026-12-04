@@ -1012,6 +1012,14 @@ html[data-theme="sombre"] .auth-parcours-card:has(input:checked) {
   font-size:.67rem;
   color:rgba(239,249,246,.73);
 }
+.auth-showcase .auth-school-gallery-title {
+  margin:1rem 0 -1.05rem;
+  color:rgba(255,255,255,.96);
+  font-size:.98rem;
+  font-weight:820;
+  line-height:1.28;
+  letter-spacing:-.02em;
+}
 .auth-step-status {
   margin:-.95rem 0 1.35rem;
   color:var(--content-text-muted);
