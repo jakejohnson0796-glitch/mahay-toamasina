@@ -18,10 +18,10 @@ def test_csp_autorise_les_images_locales(monkeypatch):
         for directive in csp.split(";")
         if directive.strip().startswith("img-src ")
     )
-    assert directive_images == "img-src 'self' data:"
+    assert directive_images == "img-src 'self' data: https://thumb.wikimedia.org"
 
 
-def test_csp_autorise_uniquement_l_origine_supabase_configuree(monkeypatch):
+def test_csp_autorise_wikimedia_et_uniquement_l_origine_supabase_configuree(monkeypatch):
     monkeypatch.setattr(
         security_headers.parametres,
         "supabase_url",
@@ -33,7 +33,7 @@ def test_csp_autorise_uniquement_l_origine_supabase_configuree(monkeypatch):
         for directive in csp.split(";")
         if directive.strip().startswith("img-src ")
     )
-    assert directive_images == "img-src 'self' data: https://projet-demo.supabase.co"
+    assert directive_images == "img-src 'self' data: https://thumb.wikimedia.org https://projet-demo.supabase.co"
     assert "*.supabase.co" not in directive_images
 
 
