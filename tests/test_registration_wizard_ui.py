@@ -3,6 +3,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REGISTER = (ROOT / "app" / "templates" / "register.html").read_text(encoding="utf-8")
 AUTH_UI = (ROOT / "app" / "static" / "js" / "auth-ui.js").read_text(encoding="utf-8")
+LANGUAGE_UI = (ROOT / "app" / "static" / "js" / "langue.js").read_text(encoding="utf-8")
+SECURITY_HEADERS = (ROOT / "app" / "security_headers.py").read_text(encoding="utf-8")
 
 
 def test_registration_uses_four_real_wizard_panels():
@@ -55,3 +57,26 @@ def test_signup_keeps_csrf_and_password_strength_feedback():
     assert "data-password-meter" in REGISTER
     assert "data-password-label" in REGISTER
     assert "data-password-label" in AUTH_UI
+
+
+def test_signup_wizard_dynamic_texts_have_malagasy_and_english_translations():
+    dynamic_labels = (
+        "Créons ton compte.",
+        "Précisons ton parcours.",
+        "Ton espace est presque prêt.",
+        "Étape 1 sur 4 · Profil",
+        "Étape 2 sur 4 · Compte",
+        "Étape 3 sur 4 · Études",
+        "Étape 4 sur 4 · Validation",
+    )
+    for label in dynamic_labels:
+        assert '"' + label + '":' in LANGUAGE_UI
+    assert "var TRADUCTIONS_MG = Object.freeze" in LANGUAGE_UI
+    assert "var TRADUCTIONS_EN = Object.freeze" in LANGUAGE_UI
+
+
+def test_remote_malagasy_photos_have_local_fallbacks():
+    assert REGISTER.count("data-fallback-src=") == 3
+    assert "function initialiserGaleriePhotos()" in AUTH_UI
+    assert 'image.dataset.fallbackUsed = "true"' in AUTH_UI
+    assert "thumb.wikimedia.org" in SECURITY_HEADERS
