@@ -12,25 +12,18 @@
       </span>
     </a>
 
-    <div class="auth-showcase-copy">
-      <p class="auth-kicker">Rejoindre MITARIDALA</p>
-      <h1>Un espace adapté à ton rôle dans la communauté éducative.</h1>
-      <p>
-        Élève, étudiant, enseignant, répétiteur ou partenaire : choisis ton profil
-        pour découvrir un parcours d’inscription adapté à tes besoins.
-      </p>
-
-      <div class="auth-school-gallery" role="group" aria-label="Les apprenants malagasy, du primaire à l’université">
+    <div class="auth-photo-heading"><span>MITARIDALA · MADAGASCAR</span><strong>Les visages de l’apprentissage</strong></div>
+      <div class="auth-school-gallery auth-school-gallery-hero" role="group" aria-label="Les apprenants malagasy, du primaire à l’université">
         <figure class="auth-school-scene">
           <img src="{{ url_for('static', path='images/mitaridala-primaire.webp') }}"
                alt="Écoliers malagasy du primaire se rendant à l’école avec leurs sacs."
-               width="180" height="225" decoding="async">
+               width="180" height="225" decoding="async" fetchpriority="high">
           <figcaption><strong>Primaire</strong><span>Les premiers apprentissages</span></figcaption>
         </figure>
         <figure class="auth-school-scene">
           <img src="{{ url_for('static', path='images/mitaridala-college.webp') }}"
                alt="Élèves malagasy du collège allant en cours avec leurs cahiers."
-               width="180" height="225" decoding="async">
+               width="180" height="225" decoding="async" loading="lazy">
           <figcaption><strong>Collège</strong><span>Grandir et progresser</span></figcaption>
         </figure>
         <figure class="auth-school-scene">
@@ -41,6 +34,16 @@
         </figure>
       </div>
       <p class="auth-school-note">Un même chemin, du primaire à l’université.</p>
+
+    <div class="auth-showcase-copy">
+      <p class="auth-kicker">Rejoindre MITARIDALA</p>
+      <h1>Un espace adapté à ton rôle dans la communauté éducative.</h1>
+      <p>
+        Élève, étudiant, enseignant, répétiteur ou partenaire : choisis ton profil
+        pour découvrir un parcours d’inscription adapté à tes besoins.
+      </p>
+
+
 
       <div class="auth-benefices" aria-label="Les possibilités offertes par MITARIDALA">
         <div class="auth-benefice"><span class="auth-benefice-icon">01</span><span>Apprendre, réviser et progresser avec un espace étudiant.</span></div>
@@ -63,11 +66,11 @@
         </div>
 
         <div class="auth-card-main">
-          <h2 id="titre-inscription">Quel profil veux-tu créer ?</h2>
-          <p class="auth-card-intro">Commence par choisir ton rôle. Les informations demandées ensuite s’adapteront à ton choix.</p>
+          <h2 id="titre-inscription">Créer ton compte MITARIDALA</h2>
+          <p class="auth-card-intro">Un parcours clair en quatre étapes. Tu peux revenir à l’étape précédente à tout moment.</p>
 
           <div class="auth-progress" data-auth-progress aria-label="Progression de l’inscription">
-            <div class="auth-step is-active" data-step="1"><span class="auth-step-num">01</span><span class="auth-step-label">Profil</span></div>
+            <div class="auth-step is-active" data-step="1" aria-current="step"><span class="auth-step-num">01</span><span class="auth-step-label">Profil</span></div>
             <div class="auth-step" data-step="2"><span class="auth-step-num">02</span><span class="auth-step-label">Compte</span></div>
             <div class="auth-step" data-step="3"><span class="auth-step-num">03</span><span class="auth-step-label">Parcours</span></div>
             <div class="auth-step" data-step="4"><span class="auth-step-num">04</span><span class="auth-step-label">Finaliser</span></div>
@@ -93,6 +96,13 @@
               <option value="repetiteur">Répétiteur / répétitrice</option>
               <option value="sponsor">Sponsor / partenaire</option>
             </select>
+
+            <section class="auth-wizard-panel" data-wizard-panel="1" aria-labelledby="auth-wizard-profil-title">
+              <div class="auth-wizard-panel-heading">
+                <span class="auth-wizard-eyebrow">01 · Profil</span>
+                <h3 id="auth-wizard-profil-title">Choisis comment utiliser MITARIDALA</h3>
+                <p>Un compte unique pour apprendre, enseigner ou accompagner.</p>
+              </div>
 
             <fieldset id="bloc-choix-profil" class="auth-field auth-profile-selection" aria-describedby="profil-selection-aide validation-profils-aide">
               <legend>À qui s’adresse ce compte ? <span class="auth-required" aria-hidden="true">*</span></legend>
@@ -155,6 +165,21 @@
               </label>
             </div>
 
+              <div class="auth-wizard-actions">
+                <span class="auth-wizard-hint">Choisis un profil pour continuer.</span>
+                <button type="button" class="auth-wizard-button auth-wizard-button-primary" data-wizard-next disabled>
+                  Continuer <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="auth-wizard-panel" data-wizard-panel="2" aria-labelledby="auth-wizard-compte-title" hidden>
+              <div class="auth-wizard-panel-heading">
+                <span class="auth-wizard-eyebrow">02 · Compte</span>
+                <h3 id="auth-wizard-compte-title">Tes informations de compte</h3>
+                <p>Quelques informations suffisent pour commencer.</p>
+              </div>
+
             <div class="auth-section">
               <div class="auth-section-head">
                 <div>
@@ -204,6 +229,23 @@
               </div>
 
             </div>
+
+              <div class="auth-wizard-actions">
+                <button type="button" class="auth-wizard-button auth-wizard-button-secondary" data-wizard-prev>
+                  <span aria-hidden="true">←</span> Retour
+                </button>
+                <button type="button" class="auth-wizard-button auth-wizard-button-primary" data-wizard-next disabled>
+                  Continuer <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="auth-wizard-panel" data-wizard-panel="3" aria-labelledby="auth-wizard-parcours-title" hidden>
+              <div class="auth-wizard-panel-heading">
+                <span class="auth-wizard-eyebrow">03 · Parcours</span>
+                <h3 id="auth-wizard-parcours-title">Préparons ton espace d’apprentissage</h3>
+                <p>Les informations affichées dépendent du profil et de l’espace que tu as choisis.</p>
+              </div>
 
             <div id="bloc-academique" class="auth-section auth-academic" data-academic-section>
               <div class="auth-section-head">
@@ -325,6 +367,44 @@
               </div>
             </div>
 
+              <div id="auth-formation-guide" class="auth-step-info auth-step-info-formation" hidden>
+                <span class="auth-step-info-icon" aria-hidden="true">🎓</span>
+                <div>
+                  <strong>Ton prochain arrêt : le Centre de formation</strong>
+                  <p>Après la création de ton compte, tu pourras découvrir les cours de langues et les cours particuliers disponibles, puis choisir ce qui correspond à ton objectif.</p>
+                </div>
+              </div>
+
+              <div id="auth-validation-guide" class="auth-step-info" hidden>
+                <span class="auth-step-info-icon" aria-hidden="true">✓</span>
+                <div>
+                  <strong>Une demande vérifiée avant l’accès</strong>
+                  <p>Les profils professionnels et les espaces famille restent soumis à une vérification administrative. Cette étape ne donne aucun droit supplémentaire automatiquement.</p>
+                </div>
+              </div>
+
+              <div class="auth-wizard-actions">
+                <button type="button" class="auth-wizard-button auth-wizard-button-secondary" data-wizard-prev>
+                  <span aria-hidden="true">←</span> Retour
+                </button>
+                <button type="button" class="auth-wizard-button auth-wizard-button-primary" data-wizard-next disabled>
+                  Continuer <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </section>
+
+            <section class="auth-wizard-panel" data-wizard-panel="4" aria-labelledby="auth-wizard-finaliser-title" hidden>
+              <div class="auth-wizard-panel-heading">
+                <span class="auth-wizard-eyebrow">04 · Finaliser</span>
+                <h3 id="auth-wizard-finaliser-title">Vérifie ton inscription</h3>
+                <p>Une dernière vérification avant de rejoindre la communauté.</p>
+              </div>
+
+              <div class="auth-recap-card" aria-live="polite">
+                <div><span>Profil sélectionné</span><strong id="auth-recap-profile">—</strong></div>
+                <div><span>Espace de départ</span><strong id="auth-recap-space">—</strong></div>
+              </div>
+
             <section class="auth-legal-consent" aria-labelledby="titre-acceptation-conditions">
               <h3 id="titre-acceptation-conditions">Avant de créer votre compte</h3>
               <div class="auth-legal-checkbox">
@@ -336,8 +416,16 @@
               <p id="conditions-aide" class="auth-legal-aide">Documents à lire avant inscription : <a href="/cadre-legal#confidentialite" target="_blank" rel="noopener">Notice de confidentialité</a> · <a href="/cadre-legal#mentions-legales" target="_blank" rel="noopener">Mentions légales</a>.</p>
             </section>
 
-            <button class="bouton bouton-primaire auth-submit" type="submit">Créer mon compte</button>
+            <div class="auth-wizard-actions auth-wizard-actions-final">
+              <button type="button" class="auth-wizard-button auth-wizard-button-secondary" data-wizard-prev>
+                <span aria-hidden="true">←</span> Retour
+              </button>
+              <button class="bouton bouton-primaire auth-submit" type="submit">
+                Confirmer et créer mon compte <span aria-hidden="true">→</span>
+              </button>
+            </div>
             <div class="auth-submit-meta"><span class="auth-submit-meta-dot" aria-hidden="true"></span><span>Création protégée contre les abus automatisés</span></div>
+            </section>
           </form>
 
           <p class="auth-switch">Déjà inscrit(e) ? <a href="/connexion"><strong>Se connecter</strong></a></p>
@@ -348,6 +436,7 @@
   </section>
 </div>
 <script nonce="{{ csp_nonce(request) }}" src="{{ url_for('static', path='js/auth-ui.js') }}?v={{ version_asset('js/auth-ui.js') }}"></script>
+<script nonce="{{ csp_nonce(request) }}" src="{{ url_for('static', path='js/auth-wizard.js') }}?v={{ version_asset('js/auth-wizard.js') }}" defer></script>
 <script nonce="{{ csp_nonce(request) }}" src="{{ url_for('static', path='js/cascade-academique.js') }}?v={{ version_asset('js/cascade-academique.js') }}"></script>
 <script nonce="{{ csp_nonce(request) }}" src="{{ url_for('static', path='js/cascade-scolaire.js') }}?v={{ version_asset('js/cascade-scolaire.js') }}"></script>
 {% endblock %}
