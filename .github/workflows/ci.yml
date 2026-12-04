@@ -81,6 +81,7 @@ jobs:
           node scripts/smoke_bilan_reprise.mjs
           node --check app/static/js/notifications-center.js
           node scripts/smoke_notifications_center.mjs
+          node --check app/static/js/auth-ui.js
           node --check app/static/js/pwa.js
           node --check app/static/js/offline-reader.js
           node scripts/smoke_quiz_draft.mjs
@@ -89,6 +90,7 @@ jobs:
         run: |
           npm install --no-save playwright@1.56.1
           npx playwright install chromium
+          node scripts/smoke_signup_wizard.mjs
           node scripts/smoke_circle_layout.mjs
           node scripts/smoke_global_responsive.mjs
           node scripts/smoke_back_navigation.mjs
