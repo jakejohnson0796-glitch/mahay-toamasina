@@ -230,9 +230,9 @@
     allerAEtape(1, false);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initialiserAssistantInscription);
-  } else {
+  if (document.readyState === "complete") {
     initialiserAssistantInscription();
+  } else {
+    document.addEventListener("DOMContentLoaded", initialiserAssistantInscription, {once:true});
   }
 })(document);
