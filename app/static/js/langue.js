@@ -3987,6 +3987,9 @@
     "École publique · Antsiranana": "Sekolim-panjakana · Antsiranana",
     "Étudiants en sciences · Madagascar": "Mpianatra siansa · Madagasikara",
     "Des visages, des écoles et des parcours réels de Madagascar. Les crédits photo et licences sont indiqués sur chaque image.": "Olona, sekoly ary lalam-pianarana tena misy eto Madagasikara. Aseho eo amin’ny sary tsirairay ny anaran’ny mpaka sary sy ny fahazoan-dalana.",
+    "Des élèves malgaches réunis autour d’un livre dans une école communautaire à Antrema, Mahajanga.": "Mpianatra malagasy mivondrona manodidina boky ao amin’ny sekoly iombonana any Antrema, Mahajanga.",
+    "Une enseignante et des élèves d’une école primaire publique d’Antsiranana travaillent avec des ardoises.": "Mpampianatra sy mpianatra ao amin’ny sekoly ambaratonga fototra an’ny fanjakana any Antsiranana no miara-miasa amin’ny takelaka fanoratana.",
+    "Un groupe d’étudiants malgaches en sciences pose devant un bâtiment après une sortie de terrain.": "Vondrona mpianatra malagasy amin’ny taranja siansa mijoro eo anoloan’ny trano iray taorian’ny fitsidihana eny ifotony.",
   });
 
   var TRADUCTIONS_EN = Object.freeze({
@@ -7617,6 +7620,9 @@
     "École publique · Antsiranana": "Public school · Antsiranana",
     "Étudiants en sciences · Madagascar": "Science students · Madagascar",
     "Des visages, des écoles et des parcours réels de Madagascar. Les crédits photo et licences sont indiqués sur chaque image.": "Real people, schools and learning journeys from Madagascar. Photographer credits and licences are shown with each image.",
+    "Des élèves malgaches réunis autour d’un livre dans une école communautaire à Antrema, Mahajanga.": "Malagasy pupils gather around a book at a community school in Antrema, Mahajanga.",
+    "Une enseignante et des élèves d’une école primaire publique d’Antsiranana travaillent avec des ardoises.": "A teacher and pupils work with writing slates at a public primary school in Antsiranana.",
+    "Un groupe d’étudiants malgaches en sciences pose devant un bâtiment après une sortie de terrain.": "A group of Malagasy science students pose outside a building after a field trip.",
   });
 
   var noeudsOriginaux = new WeakMap();
