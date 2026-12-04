@@ -58,7 +58,7 @@ function fixture() {
           <input type="checkbox" name="cycles_enseignes" value="universite">
         </div>
         <div id="bloc-scolaire" hidden>
-          <select id="niveau_scolaire_id" name="niveau_scolaire_id" disabled><option value="">Choisir</option><option value="6e">6e</option></select>
+          <select id="niveau_scolaire_id" name="niveau_scolaire_id"><option value="">Choisir</option><option value="6e">6e</option></select>
           <select id="option_scolaire_id" name="option_scolaire_id" disabled><option value="">Aucun</option></select>
           <select id="etablissement_scolaire_id" name="etablissement_scolaire_id" disabled><option value="">Aucun</option></select>
         </div>
