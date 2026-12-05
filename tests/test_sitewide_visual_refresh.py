@@ -113,12 +113,12 @@ def test_salles_et_tableaux_blancs_utilisent_un_bandeau_compact():
     for path in ("/classe/42/salle", "/classe/42/tableau", "/formation/cours/8/salle"):
         request = SimpleNamespace(url=SimpleNamespace(path=path))
         rendered = template.render(request=request)
-        assert "visuel-page-global-compact" in rendered
+        assert 'data-bandeau-compact="true"' in rendered
 
     standard = template.render(
         request=SimpleNamespace(url=SimpleNamespace(path="/documents"))
     )
-    assert "visuel-page-global-compact" not in standard
+    assert 'data-bandeau-compact="true"' not in standard
 
 
 def test_repli_photo_est_aussi_execute_si_erreur_survenue_avant_domcontentloaded():
