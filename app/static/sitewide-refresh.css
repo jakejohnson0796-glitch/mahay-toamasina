@@ -1,0 +1,592 @@
+/*
+ * MITARIDALA — Refonte visuelle transversale.
+ * Dernière couche globale : harmonise toutes les pages qui utilisent base.html
+ * sans remplacer les composants métier, leurs formulaires ou leurs permissions.
+ */
+:root {
+  --site-page-width: 1480px;
+  --site-page-gutter: clamp(1rem, 2.8vw, 2.6rem);
+  --site-card-radius: 22px;
+  --site-card-shadow: 0 12px 34px rgba(7, 38, 41, .065);
+  --site-card-shadow-hover: 0 20px 46px rgba(7, 38, 41, .11);
+  --site-hero-ink: #f7fbf8;
+  --site-hero-muted: rgba(239, 249, 246, .78);
+  --site-focus: 0 0 0 3px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+
+/* Un fond calme et lumineux unifie les pages, tout en respectant les thèmes. */
+body:not(.page-auth) .app-page {
+  background:
+    radial-gradient(ellipse at 94% 4%, color-mix(in srgb, var(--primary) 5%, transparent), transparent 26rem),
+    radial-gradient(ellipse at 4% 42%, color-mix(in srgb, var(--accent) 3.5%, transparent), transparent 28rem),
+    var(--content-bg);
+}
+body:not(.page-auth) .app-page > main {
+  position: relative;
+  isolation: isolate;
+}
+body:not(.page-auth) main > .contenu-clair {
+  width: min(100%, var(--site-page-width));
+  padding-inline: var(--site-page-gutter);
+  padding-bottom: clamp(2rem, 4vw, 3.5rem);
+}
+body:not(.page-auth) main > .tb-contenu {
+  width: min(100%, var(--site-page-width));
+  padding-inline: var(--site-page-gutter);
+}
+
+/* Bannière éditoriale commune : une vraie photo, un titre de section et son crédit. */
+main > .visuel-page-global {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.12fr) minmax(300px, .88fr) !important;
+  align-items: stretch !important;
+  width: min(calc(100% - 2 * var(--site-page-gutter)), var(--site-page-width));
+  min-height: clamp(225px, 22vw, 310px) !important;
+  margin: clamp(1rem, 2vw, 1.65rem) auto clamp(1.25rem, 2.5vw, 2rem) !important;
+  overflow: hidden !important;
+  border: 1px solid color-mix(in srgb, var(--content-border) 72%, transparent);
+  border-radius: 28px;
+  background:
+    radial-gradient(ellipse at 78% 8%, rgba(112, 199, 188, .23), transparent 20rem),
+    radial-gradient(ellipse at 4% 100%, rgba(200, 111, 78, .18), transparent 20rem),
+    linear-gradient(118deg, #082f31 0%, #0c4141 56%, #155a58 100%);
+  box-shadow: 0 22px 54px rgba(7, 38, 41, .15);
+  isolation: isolate;
+}
+.visuel-page-global::before,
+.visuel-page-global::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+.visuel-page-global::before {
+  inset: 0;
+  opacity: .16;
+  background-image: radial-gradient(rgba(255,255,255,.52) .55px, transparent .55px);
+  background-size: 17px 17px;
+  mask-image: linear-gradient(135deg, #000, transparent 75%);
+}
+.visuel-page-global::after {
+  width: 23rem;
+  height: 23rem;
+  right: 27%;
+  top: -16rem;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2.3rem rgba(255,255,255,.025), 0 0 0 4.6rem rgba(255,255,255,.018);
+}
+.visuel-page-global-texte {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(1.5rem, 4vw, 3.8rem);
+  color: var(--site-hero-ink);
+}
+.visuel-page-global-texte::before { display: none !important; }
+.visuel-page-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  margin: 0 0 .9rem;
+  color: #a9e3d9;
+  font: 800 .64rem/1.4 var(--font-code, "IBM Plex Mono", monospace);
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.visuel-page-eyebrow::before {
+  content: "";
+  width: 1.55rem;
+  height: 1px;
+  background: currentColor;
+  opacity: .78;
+}
+.visuel-page-global-texte .visuel-page-title {
+  display: block;
+  max-width: 16ch;
+  margin: 0;
+  color: #fff;
+  font: 700 clamp(1.8rem, 3.1vw, 3.1rem)/1.02 var(--font-display, "Fraunces", Georgia, serif);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+.visuel-page-global-texte small {
+  display: block;
+  max-width: 54ch;
+  margin-top: .85rem;
+  color: var(--site-hero-muted);
+  font-size: clamp(.82rem, 1vw, .98rem);
+  line-height: 1.7;
+}
+.visuel-page-localisation {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-top: 1.25rem;
+  color: rgba(238, 249, 245, .64);
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .025em;
+}
+.visuel-page-global-illustration {
+  position: relative;
+  z-index: 1;
+  display: block !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  margin: 0;
+  overflow: hidden !important;
+  order: 2 !important;
+  background: #153f3d !important;
+}
+.visuel-page-global-illustration::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(7, 42, 43, .2), transparent 34%), linear-gradient(0deg, rgba(4, 25, 28, .34), transparent 44%);
+  pointer-events: none;
+}
+.visuel-page-global-illustration img {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 100% !important;
+  max-height: none !important;
+  object-fit: cover !important;
+  object-position: center 43% !important;
+  filter: saturate(.94) contrast(1.035);
+  transition: transform .7s cubic-bezier(.2,.7,.2,1), filter .35s ease;
+}
+.visuel-page-global:hover .visuel-page-global-illustration img {
+  transform: scale(1.035);
+  filter: saturate(1.05) contrast(1.045);
+}
+.visuel-page-credit {
+  position: absolute;
+  z-index: 2;
+  right: .8rem;
+  bottom: .75rem;
+  max-width: calc(100% - 1.6rem);
+  padding: .38rem .58rem;
+  border: 1px solid rgba(255,255,255,.18);
+  border-radius: 999px;
+  background: rgba(5, 25, 26, .62);
+  color: rgba(255,255,255,.9);
+  font-size: .58rem;
+  line-height: 1.35;
+  backdrop-filter: blur(10px);
+}
+.visuel-page-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(255,255,255,.55);
+  text-underline-offset: 2px;
+}
+.visuel-page-credit a:hover,
+.visuel-page-credit a:focus-visible { color: #fff; text-decoration-color: #fff; }
+
+/* La home a son propre hero : on lui donne la même présence photographique. */
+.hero-phare {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-right: clamp(18rem, 38%, 33rem) !important;
+}
+.hero-phare > :not(.hero-ciel):not(.hero-photo-malagasy) {
+  position: relative;
+  z-index: 2;
+}
+.hero-photo-malagasy {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 38%;
+  height: 100%;
+  min-width: 280px;
+  min-height: 450px;
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  border-left: 1px solid rgba(255,255,255,.16);
+  background: #0b3738;
+}
+.hero-photo-malagasy::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(6, 43, 46, .64), transparent 45%), linear-gradient(0deg, rgba(5, 30, 31, .65), transparent 36%);
+  pointer-events: none;
+}
+/* L'ancienne règle .hero-phare > *:not(.hero-ciel) positionne ses enfants
+   en relatif ; ce sélecteur plus précis garde la photo superposée au hero. */
+.hero-phare > .hero-photo-malagasy {
+  position: absolute !important;
+  z-index: 1 !important;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  min-height: 450px;
+}
+.hero-photo-malagasy img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 40%;
+}
+.hero-photo-malagasy figcaption {
+  position: absolute;
+  z-index: 2;
+  right: .7rem;
+  bottom: .7rem;
+  max-width: calc(100% - 1.4rem);
+  padding: .38rem .56rem;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 999px;
+  background: rgba(4, 25, 27, .64);
+  color: rgba(255,255,255,.9);
+  font-size: .56rem;
+  line-height: 1.35;
+  backdrop-filter: blur(8px);
+}
+.hero-photo-malagasy a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.hero-phare .hero-ciel { z-index: 0; opacity: .52; pointer-events: none; }
+
+/* Les surfaces communes gagnent en relief sans toucher aux interactions métier. */
+main:not(.main-auth-page) :is(.carte-formulaire, .carte-claire, .carte, .doc-carte, .derniers, .tb-panneau, .public-panel, .offre) {
+  border-radius: var(--site-card-radius);
+  box-shadow: var(--site-card-shadow);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+main:not(.main-auth-page) :is(.carte-claire, .doc-carte, .tb-panneau, .public-panel, .offre) {
+  border: 1px solid var(--content-border);
+  background: var(--content-surface);
+}
+main:not(.main-auth-page) :is(.carte-claire, .doc-carte, .tb-panneau, .offre):hover {
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--content-border));
+  box-shadow: var(--site-card-shadow-hover);
+}
+main:not(.main-auth-page) .carte-formulaire {
+  border: 1px solid var(--content-border);
+  background: var(--content-surface);
+}
+main:not(.main-auth-page) :is(.doc-carte, .carte-claire, .tb-panneau) :is(h2, h3) {
+  text-wrap: balance;
+}
+main:not(.main-auth-page) .derniers {
+  border: 1px solid var(--content-border);
+  background: var(--content-surface);
+}
+
+/* Hiérarchie éditoriale et espaces cohérents sur les différentes familles de pages. */
+main:not(.main-auth-page) .contenu-clair > :is(section, .section, .tb-section) + :is(section, .section, .tb-section) {
+  margin-top: clamp(1rem, 2vw, 1.7rem);
+}
+main:not(.main-auth-page) .contenu-clair :is(h1, h2, h3) {
+  text-wrap: balance;
+}
+main:not(.main-auth-page) .contenu-clair > h1:first-child {
+  max-width: 26ch;
+  margin-block: .35rem 1.15rem;
+  font-size: clamp(1.8rem, 3.4vw, 2.8rem);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+}
+main:not(.main-auth-page) .contenu-clair :is(p, li, dd, dt) {
+  line-height: 1.65;
+}
+main:not(.main-auth-page) .contenu-clair :is(.eyebrow, .sur-titre, .tb-eyebrow) {
+  letter-spacing: .105em;
+}
+
+/* Boutons, champs et tableaux : mêmes repères, mêmes états de focus. */
+main:not(.main-auth-page) .bouton {
+  min-height: 2.85rem;
+  border-radius: 13px !important;
+  font-weight: 750;
+  transition: transform .18s ease, box-shadow .18s ease, background .18s ease, border-color .18s ease;
+}
+main:not(.main-auth-page) .bouton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px rgba(8, 47, 49, .11);
+}
+main:not(.main-auth-page) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) {
+  min-height: 2.8rem;
+  border: 1px solid var(--content-border);
+  border-radius: 12px;
+  background-color: var(--content-surface);
+  color: var(--content-text);
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+main:not(.main-auth-page) :is(input, select, textarea):focus-visible {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: var(--site-focus);
+}
+main:not(.main-auth-page) :is(button, a, input, select, textarea, summary):focus-visible {
+  outline-offset: 3px;
+}
+main:not(.main-auth-page) :is(.table-manifeste-conteneur, .table-responsive, .tableau-scroll, .table-scroll, .ops-table-wrapper, .admin-table-wrapper) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+main:not(.main-auth-page) :is(table, .table-manifeste, .tableau-admin) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+main:not(.main-auth-page) :is(table, .table-manifeste, .tableau-admin) thead th {
+  background: color-mix(in srgb, var(--content-bg) 78%, var(--content-surface));
+  color: var(--content-text-muted);
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: .035em;
+}
+main:not(.main-auth-page) :is(table, .table-manifeste, .tableau-admin) tbody tr:hover td {
+  background: color-mix(in srgb, var(--primary) 5%, var(--content-surface));
+}
+
+/* Navigation : accent continu avec la palette, sans changer les destinations. */
+.tb-sidebar {
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(200,111,78,.16), transparent 16rem),
+    radial-gradient(ellipse at 0% 75%, rgba(65,151,138,.12), transparent 18rem),
+    linear-gradient(180deg, #082f31 0%, #061f23 100%) !important;
+  border-right-color: rgba(255,255,255,.12) !important;
+}
+.tb-sidebar-lien {
+  border: 1px solid transparent;
+  transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+}
+.tb-sidebar-lien-actif {
+  border-color: rgba(151, 221, 207, .18) !important;
+  background: linear-gradient(100deg, rgba(92,185,166,.20), rgba(92,185,166,.075)) !important;
+  box-shadow: inset 3px 0 0 #91d5c8;
+}
+.tb-sidebar-lien:hover {
+  transform: translateX(2px);
+}
+
+/* Bas de page : bloc de contact lisible et cohérent avec l'identité. */
+.pied {
+  margin-top: clamp(2rem, 4vw, 3.8rem);
+  padding: clamp(1.4rem, 3vw, 2.3rem) clamp(1.1rem, 3vw, 2.2rem);
+  border-top: 1px solid rgba(255,255,255,.09);
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(76,161,148,.13), transparent 20rem),
+    linear-gradient(145deg, #082f31, #061f23);
+  color: #eef7f2;
+}
+.pied > p:first-of-type {
+  margin-top: 1.25rem;
+  color: rgba(239,249,246,.72);
+  line-height: 1.6;
+}
+.pied-contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .7rem 1rem;
+}
+.pied-contact-etiquette {
+  flex-basis: 100%;
+  color: #a9e3d9;
+  font: 800 .64rem/1.4 var(--font-code, monospace);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+.pied-contact-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 2.65rem;
+  padding: .55rem .8rem;
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 12px;
+  color: #f7fbf8 !important;
+  background: rgba(255,255,255,.055);
+  text-decoration: none;
+}
+.pied-contact-lien:hover {
+  border-color: rgba(169,227,217,.42);
+  background: rgba(255,255,255,.095);
+  text-decoration: none;
+}
+.pied-liens {
+  color: rgba(239,249,246,.65);
+  line-height: 1.8;
+}
+.pied-liens a { color: #bde8dd; }
+
+html[data-theme="sombre"] body:not(.page-auth) .app-page {
+  background:
+    radial-gradient(ellipse at 94% 4%, rgba(112,199,188,.055), transparent 25rem),
+    var(--content-bg);
+}
+html[data-theme="sombre"] main > .visuel-page-global {
+  border-color: rgba(255,255,255,.1);
+  box-shadow: 0 22px 54px rgba(0,0,0,.24);
+}
+html[data-theme="sombre"] main:not(.main-auth-page) :is(.carte-formulaire, .carte-claire, .carte, .doc-carte, .derniers, .tb-panneau, .public-panel, .offre) {
+  box-shadow: 0 12px 34px rgba(0,0,0,.18);
+}
+html[data-theme="sombre"] main:not(.main-auth-page) :is(.carte-claire, .doc-carte, .tb-panneau, .public-panel, .offre) {
+  background: var(--content-surface);
+}
+html[data-theme="sombre"] .pied { border-top-color: rgba(255,255,255,.08); }
+
+@media (max-width: 900px) {
+  main > .visuel-page-global {
+    grid-template-columns: minmax(0,1fr) !important;
+    min-height: 0 !important;
+  }
+  .visuel-page-global-texte {
+    order: 0;
+    padding: clamp(1.35rem, 5vw, 2.2rem);
+  }
+  .visuel-page-global-illustration {
+    order: 1 !important;
+    height: clamp(150px, 28vw, 210px) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+  .visuel-page-global-illustration img {
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+  }
+  .hero-phare {
+    padding-right: clamp(1.25rem, 4vw, 2.4rem) !important;
+  }
+  .hero-phare > .hero-photo-malagasy {
+    position: relative !important;
+    inset: auto;
+    width: 100%;
+    height: clamp(190px, 42vw, 300px);
+    min-width: 0;
+    min-height: 0;
+    margin-top: 1.4rem;
+    border: 1px solid rgba(255,255,255,.17);
+    border-radius: 20px;
+  }
+  .hero-phare > :not(.hero-ciel):not(.hero-photo-malagasy) { z-index: 2; }
+}
+@media (max-width: 640px) {
+  body:not(.page-auth) main > .contenu-clair {
+    padding-inline: .95rem;
+  }
+  body:not(.page-auth) main > .visuel-page-global {
+    width: calc(100% - 1.1rem);
+    margin-block: .8rem 1rem !important;
+    border-radius: 21px;
+  }
+  .visuel-page-global-texte .visuel-page-title {
+    font-size: clamp(1.65rem, 8vw, 2.2rem);
+  }
+  .visuel-page-global-texte small { font-size: .82rem; }
+  .visuel-page-localisation { margin-top: .85rem; }
+  .visuel-page-global-illustration {
+    height: 158px !important;
+  }
+  .visuel-page-credit {
+    right: .55rem;
+    bottom: .55rem;
+    font-size: .53rem;
+  }
+  .hero-photo-malagasy {
+    height: 190px;
+    margin-top: 1.05rem;
+    border-radius: 16px;
+  }
+  .pied-contact { align-items: stretch; }
+  .pied-contact-lien { width: fit-content; max-width: 100%; }
+}
+@media (max-width: 360px) {
+  body:not(.page-auth) main > .contenu-clair { padding-inline: .72rem; }
+  .visuel-page-global-texte { padding: 1.15rem; }
+  .visuel-page-localisation { font-size: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .visuel-page-global-illustration img,
+  .hero-photo-malagasy img,
+  main:not(.main-auth-page) .bouton,
+  main:not(.main-auth-page) :is(.carte-claire, .doc-carte, .tb-panneau) {
+    transition: none !important;
+  }
+  .visuel-page-global:hover .visuel-page-global-illustration img,
+  main:not(.main-auth-page) .bouton:hover,
+  .tb-sidebar-lien:hover { transform: none !important; }
+}
+
+/* Les salles live et tableaux blancs gardent une grande zone utile à l'écran. */
+main > .visuel-page-global[data-bandeau-compact="true"] {
+  grid-template-columns: minmax(0, 1fr) minmax(180px, .42fr) !important;
+  min-height: 112px !important;
+  margin-block: .55rem .75rem !important;
+  border-radius: 17px;
+}
+.visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-texte {
+  padding: .8rem clamp(1rem, 2.2vw, 1.65rem);
+}
+.visuel-page-global[data-bandeau-compact="true"] .visuel-page-eyebrow {
+  margin-bottom: .35rem;
+  font-size: .55rem;
+}
+.visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-texte .visuel-page-title {
+  max-width: 28ch;
+  font-size: clamp(1.18rem, 1.9vw, 1.65rem);
+  line-height: 1.12;
+}
+.visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-texte small {
+  margin-top: .28rem;
+  font-size: .72rem;
+  line-height: 1.35;
+}
+.visuel-page-global[data-bandeau-compact="true"] .visuel-page-localisation { margin-top: .35rem; font-size: .58rem; }
+.visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-illustration { min-height: 0 !important; }
+
+@media (max-width: 900px) {
+  main > .visuel-page-global[data-bandeau-compact="true"] {
+    grid-template-columns: minmax(0, 1fr) 190px !important;
+    min-height: 104px !important;
+  }
+  .visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-texte { padding: .75rem 1rem; }
+  .visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-illustration {
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    order: 2 !important;
+  }
+}
+@media (max-width: 640px) {
+  main > .visuel-page-global[data-bandeau-compact="true"] {
+    grid-template-columns: minmax(0, 1fr) 104px !important;
+    width: calc(100% - 1.1rem);
+    min-height: 96px !important;
+    margin-block: .45rem .6rem !important;
+  }
+  .visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-texte { padding: .65rem .8rem; }
+  .visuel-page-global[data-bandeau-compact="true"] .visuel-page-eyebrow {
+    margin-bottom: .2rem;
+    font-size: .49rem;
+    letter-spacing: .07em;
+  }
+  .visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-texte .visuel-page-title {
+    font-size: clamp(1rem, 4.5vw, 1.25rem);
+  }
+  .visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-texte small,
+  .visuel-page-global[data-bandeau-compact="true"] .visuel-page-localisation { display: none; }
+  .visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-illustration { height: 100% !important; }
+}

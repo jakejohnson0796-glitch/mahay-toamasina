@@ -46,8 +46,11 @@ def test_universal_responsive_layer_is_loaded_after_all_page_styles():
     head = base.split("</head>", 1)[0]
     styles = re.findall(r'<link[^>]+href="/static/([^"?]+\.css)(?:\?[^"]*)?"', head)
     assert styles, "Aucune feuille de style applicative trouvée."
-    assert styles[-1] == "responsive-universal.css"
+    assert "responsive-universal.css" in styles
+    assert styles.index("responsive-universal.css") < styles.index("sitewide-refresh.css")
+    assert styles[-1] == "sitewide-refresh.css"
     assert styles.count("responsive-universal.css") == 1
+    assert styles.count("sitewide-refresh.css") == 1
 
 
 def test_mobile_inputs_and_primary_controls_support_touch_and_ios_zoom_rules():
