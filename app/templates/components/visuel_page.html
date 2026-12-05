@@ -93,6 +93,10 @@
   {% set titre = "Se former et développer ses compétences" %}
   {% set texte = "Cours particuliers, langues et apprentissage accompagné dans un espace complémentaire." %}
   {% set rubrique = "Centre de formation" %}
+{% elif chemin.startswith("/classe") and chemin.endswith("/rapport-academique") %}
+  {% set titre = "Suivre son parcours et ses progrès" %}
+  {% set texte = "Visualise les étapes parcourues, les résultats disponibles et les objectifs à venir." %}
+  {% set rubrique = "Suivi académique" %}
 {% elif chemin.startswith("/classe") or chemin.startswith("/cercle") or chemin.startswith("/cercles") %}
   {% set titre = "Apprendre ensemble, progresser ensemble" %}
   {% set texte = "Cours en direct, espaces d’étude et échanges au service de la communauté." %}
