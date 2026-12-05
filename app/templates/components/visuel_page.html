@@ -29,6 +29,72 @@
   {% set rubrique = "Qualité, confiance et sécurité" %}
 {% endif %}
 
+{% if chemin.startswith("/quiz") %}
+  {% set titre = "Réviser avec méthode" %}
+  {% set texte = "Entraîne-toi, comprends tes erreurs et consolide les notions au bon moment." %}
+  {% set rubrique = "Révision et entraînement" %}
+{% elif chemin.startswith("/tuteur") %}
+  {% set titre = "Comprendre pas à pas" %}
+  {% set texte = "Un accompagnement pédagogique pour avancer à ton rythme et mieux comprendre les notions." %}
+  {% set rubrique = "Tuteur et accompagnement IA" %}
+{% elif chemin.startswith("/documents") or chemin.startswith("/document") %}
+  {% set titre = "Retrouver les bonnes ressources" %}
+  {% set texte = "Cours, fiches, annales et documents organisés pour soutenir chaque parcours." %}
+  {% set rubrique = "Bibliothèque pédagogique" %}
+{% elif chemin.startswith("/formation") %}
+  {% set titre = "Se former et développer ses compétences" %}
+  {% set texte = "Cours particuliers, langues et apprentissage accompagné dans un espace complémentaire." %}
+  {% set rubrique = "Centre de formation" %}
+{% elif chemin.startswith("/classe") or chemin.startswith("/cercle") or chemin.startswith("/cercles") %}
+  {% set titre = "Apprendre ensemble, progresser ensemble" %}
+  {% set texte = "Cours en direct, espaces d’étude et échanges au service de la communauté." %}
+  {% set rubrique = "Classes et collaboration" %}
+{% elif chemin.startswith("/jeu-cerebral") %}
+  {% set titre = "Entraîner sa logique et sa curiosité" %}
+  {% set texte = "Des activités courtes pour exercer le raisonnement, la mémoire et l’observation." %}
+  {% set rubrique = "Jeux et entraînement cognitif" %}
+{% elif chemin.startswith("/defis") or chemin.startswith("/objectif-examen") %}
+  {% set titre = "Transformer ses objectifs en progrès" %}
+  {% set texte = "Avance étape par étape avec des objectifs d’apprentissage concrets." %}
+  {% set rubrique = "Objectifs et motivation" %}
+{% elif chemin.startswith("/dashboard") %}
+  {% set titre = "Piloter son parcours d’apprentissage" %}
+  {% set texte = "Retrouve tes activités, tes ressources et les prochaines étapes de ton parcours." %}
+  {% set rubrique = "Tableau de bord" %}
+{% elif chemin.startswith("/admin") or chemin.startswith("/moderation") %}
+  {% set titre = "Veiller à la qualité de la plateforme" %}
+  {% set texte = "Des outils pour suivre les contenus, les comptes et le bon fonctionnement des espaces." %}
+  {% set rubrique = "Administration et gouvernance" %}
+{% elif chemin.startswith("/securite") or chemin.startswith("/connexion/2fa") %}
+  {% set titre = "Garder le contrôle de son compte" %}
+  {% set texte = "Des paramètres clairs pour protéger les accès et gérer la sécurité." %}
+  {% set rubrique = "Sécurité et confidentialité" %}
+{% elif chemin.startswith("/notifications") %}
+  {% set titre = "Ne rien manquer d’important" %}
+  {% set texte = "Retrouve les informations et les nouveautés utiles à ton espace." %}
+  {% set rubrique = "Notifications" %}
+{% elif chemin.startswith("/faq") or chemin.startswith("/feedback") or chemin.startswith("/contact") %}
+  {% set titre = "Une équipe à l’écoute" %}
+  {% set texte = "Trouve une réponse, partage un avis ou contacte l’équipe MITARIDALA." %}
+  {% set rubrique = "Aide et accompagnement" %}
+{% elif chemin == "/mode-emploi" %}
+  {% set titre = "Découvrir toutes les possibilités" %}
+  {% set texte = "Un guide pour prendre en main les espaces et les outils de MITARIDALA." %}
+  {% set rubrique = "Mode d’emploi" %}
+{% elif chemin in ["/cadre-legal", "/conditions-utilisation", "/charte-ethique", "/confidentialite", "/mentions-legales"] %}
+  {% set titre = "Un cadre clair et responsable" %}
+  {% set texte = "Consulte les conditions, les principes éthiques et les informations de confidentialité." %}
+  {% set rubrique = "Cadre légal et éthique" %}
+{% elif chemin.startswith("/universites") %}
+  {% set titre = "Explorer les établissements et les parcours" %}
+  {% set texte = "Repère les universités et les informations utiles pour préparer ton parcours." %}
+  {% set rubrique = "Universités de Madagascar" %}
+{% elif chemin.startswith("/sponsoring") or chemin.startswith("/abonnement") %}
+  {% set titre = "Soutenir un apprentissage accessible" %}
+  {% set texte = "Découvre les options et les moyens de contribuer au développement de la communauté." %}
+  {% set rubrique = "Services et partenariats" %}
+{% endif %}
+
 {% if chemin not in ["/", "/connexion", "/inscription", "/connexion/2fa", "/mot-de-passe-oublie", "/mot-de-passe-oublie/code"] %}
 <section class="visuel-page-global" data-visuel-page="{{ chemin }}" aria-label="Présentation de cette section">
   <div class="visuel-page-global-texte">
