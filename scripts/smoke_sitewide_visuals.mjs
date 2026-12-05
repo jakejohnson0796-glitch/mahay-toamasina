@@ -21,7 +21,7 @@ const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const failures = [];
 try {
   const html = `<!doctype html><html lang="fr" data-theme="clair"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${styleTags}</head>
-  <body><div class="app-mise-en-page"><div class="app-page">
+  <body><div class="app-mise-en-page"><aside class="tb-sidebar" aria-hidden="true"></aside><div class="app-page">
     <main class="main-clair main-clair-pleine-largeur">
       <section class="visuel-page-global">
         <div class="visuel-page-global-texte"><span class="visuel-page-eyebrow">Communauté éducative</span><strong class="visuel-page-title">Apprendre ensemble à Madagascar</strong><small>Un espace commun pour apprendre, partager et progresser.</small></div>
