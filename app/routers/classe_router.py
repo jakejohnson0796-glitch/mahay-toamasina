@@ -2509,7 +2509,6 @@ def rendre_devoir(
             devoir_id=devoir_id, utilisateur_id=utilisateur.id, chemin_fichier=chemin_stocke,
             nom_fichier_original=fichier.filename or "rendu", commentaire=commentaire or None,
         ))
-    session.commit()
     if cours.professeur_id != utilisateur.id:
         session.add(Notification(
             destinataire_id=cours.professeur_id,
@@ -2521,7 +2520,9 @@ def rendre_devoir(
             acteur_id=utilisateur.id,
             url_destination=f"/classe/devoirs/{devoir.id}#rendus",
         ))
-        session.commit()
+    # Le rendu et sa notification sont persistés dans une même transaction :
+    # l'apprenant ne reçoit pas une erreur après un dépôt déjà enregistré.
+    session.commit()
     if ancien_chemin and ancien_chemin != chemin_stocke:
         try:
             supprimer_fichier(ancien_chemin)
