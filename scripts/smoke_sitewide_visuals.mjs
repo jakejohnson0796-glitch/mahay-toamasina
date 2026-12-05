@@ -77,8 +77,8 @@ try {
     for (const width of [320, 390, 640, 768, 1024, 1440]) {
       await page.setViewportSize({ width, height: width < 600 ? 820 : 940 });
       const compact = await page.evaluate(() => {
-        const banner = document.querySelector(".visuel-page-global-compact").getBoundingClientRect();
-        const photo = document.querySelector(".visuel-page-global-compact .visuel-page-global-illustration").getBoundingClientRect();
+        const banner = document.querySelector(".visuel-page-global[data-bandeau-compact="true"]").getBoundingClientRect();
+        const photo = document.querySelector(".visuel-page-global[data-bandeau-compact="true"] .visuel-page-global-illustration").getBoundingClientRect();
         return { bannerHeight: banner.height, photoWidth: photo.width, scrollWidth: document.documentElement.scrollWidth };
       });
       if (compact.bannerHeight > 190) failures.push(theme + " " + width + "px : le bandeau compact prend trop de hauteur");
