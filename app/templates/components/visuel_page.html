@@ -9,6 +9,29 @@
 {% set texte = "Un espace commun pour apprendre, partager et progresser." %}
 {% set rubrique = "La communauté éducative malgache" %}
 
+{# Les pages conservent leurs illustrations locales de secours. La page d'accueil
+   utilise son propre hero photo, tandis que le bandeau partagé est réservé
+   aux pages internes. #}
+{% if chemin == "/" %}
+  {% set image_repli = "/static/images/site/hero-campus.svg" %}
+{% elif chemin == "/dashboard" %}
+  {% set image_repli = "/static/images/site/community.svg" %}
+{% elif chemin.startswith("/jeu-cerebral") %}
+  {% set image_repli = "/static/images/jeu-cerebral/brain-hero.webp" %}
+{% elif chemin.startswith("/documents") or chemin.startswith("/document") %}
+  {% set image_repli = "/static/images/site/documents.svg" %}
+{% elif chemin.startswith("/quiz") %}
+  {% set image_repli = "/static/images/site/quiz.svg" %}
+{% elif chemin.startswith("/tuteur") %}
+  {% set image_repli = "/static/images/site/tuteur.svg" %}
+{% elif chemin.startswith("/mes-revisions") or chemin.startswith("/session-apprentissage") or chemin.startswith("/carte-connaissances") or chemin.startswith("/objectif-examen") or chemin.startswith("/bulletins") or chemin.startswith("/mes-notes") %}
+  {% set image_repli = "/static/images/site/study-books.svg" %}
+{% elif chemin.startswith("/classe") or chemin.startswith("/formation") or chemin.startswith("/cercles") or chemin.startswith("/cercle") %}
+  {% set image_repli = "/static/images/site/classe.svg" %}
+{% elif chemin.startswith("/universites") or chemin.startswith("/profil/academique") or chemin.startswith("/profil/scolaire") %}
+  {% set image_repli = "/static/images/site/universite.svg" %}
+{% endif %}
+
 {% if chemin.startswith("/universites") or chemin.startswith("/profil/academique") or chemin.startswith("/profil/scolaire") or chemin.startswith("/mon-parcours") or chemin.startswith("/rapport-academique") %}
   {% set image = "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/%C3%89tudiants.jpg/1280px-%C3%89tudiants.jpg" %}
   {% set image_repli = "/static/images/site/universite.svg" %}
@@ -77,6 +100,10 @@
   {% set titre = "Une équipe à l’écoute" %}
   {% set texte = "Trouve une réponse, partage un avis ou contacte l’équipe MITARIDALA." %}
   {% set rubrique = "Aide et accompagnement" %}
+{% elif chemin == "/a-propos" %}
+  {% set titre = "Une plateforme éducative pensée à Madagascar" %}
+  {% set texte = "Découvre la mission de MITARIDALA, ses espaces et son engagement pour une communauté éducative plus connectée." %}
+  {% set rubrique = "À propos de MITARIDALA" %}
 {% elif chemin == "/mode-emploi" %}
   {% set titre = "Découvrir toutes les possibilités" %}
   {% set texte = "Un guide pour prendre en main les espaces et les outils de MITARIDALA." %}
