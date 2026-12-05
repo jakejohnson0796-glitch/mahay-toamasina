@@ -332,8 +332,7 @@ class TestClasseDevoirs(unittest.TestCase):
         from app.routers import classe_router
 
         client = TestClient(app)
-        _connecter(client, "0341101003")
-        jeton = self._csrf(client)
+        jeton = _connecter(client, "0341101003")
         with patch.object(
             classe_router,
             "sauvegarder_fichier",
