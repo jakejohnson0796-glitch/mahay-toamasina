@@ -79,3 +79,50 @@ def test_templates_jinja_compilent_apres_la_refonte_globale():
     # Compile every page and reusable fragment without executing routes or actions.
     for path in (ROOT / "app" / "templates").glob("*.html"):
         env.get_template(path.name)
+
+
+
+def test_bannieres_distinguent_admin_profil_academique_et_opportunites():
+    from types import SimpleNamespace
+
+    env = Environment(loader=FileSystemLoader(ROOT / "app" / "templates"))
+    template = env.get_template("components/visuel_page.html")
+
+    def rendre(path: str) -> str:
+        request = SimpleNamespace(url=SimpleNamespace(path=path))
+        return template.render(request=request)
+
+    admin = rendre("/admin/utilisateurs")
+    profil = rendre("/profil/academique")
+    opportunites = rendre("/opportunites")
+
+    assert "Qualité, confiance et sécurité" in admin
+    assert "Veiller à la qualité de la plateforme" in admin
+    assert "Profil académique" in profil
+    assert "Construire un profil académique fiable" in profil
+    assert "Opportunités" in opportunites
+    assert "Préparer la prochaine étape de son parcours" in opportunites
+
+
+def test_salles_et_tableaux_blancs_utilisent_un_bandeau_compact():
+    from types import SimpleNamespace
+
+    env = Environment(loader=FileSystemLoader(ROOT / "app" / "templates"))
+    template = env.get_template("components/visuel_page.html")
+
+    for path in ("/classe/42/salle", "/classe/42/tableau", "/formation/cours/8/salle"):
+        request = SimpleNamespace(url=SimpleNamespace(path=path))
+        rendered = template.render(request=request)
+        assert "visuel-page-global-compact" in rendered
+
+    standard = template.render(
+        request=SimpleNamespace(url=SimpleNamespace(path="/documents"))
+    )
+    assert "visuel-page-global-compact" not in standard
+
+
+def test_repli_photo_est_aussi_execute_si_erreur_survenue_avant_domcontentloaded():
+    script = lire("app/static/js/sitewide-visuals.js")
+    assert "image.complete && image.naturalWidth === 0" in script
+    assert "utiliserRepli();" in script
+    assert 'image.addEventListener("error", utiliserRepli, { once: true })' in script
