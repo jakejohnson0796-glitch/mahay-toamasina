@@ -47,7 +47,7 @@ try {
         const figure = document.querySelector(".visuel-page-global-illustration").getBoundingClientRect();
         const hero = document.querySelector(".hero-phare").getBoundingClientRect();
         const heroFigure = document.querySelector(".hero-photo-malagasy");
-        const figure = heroFigure.getBoundingClientRect();
+        const heroFigureRect = heroFigure.getBoundingClientRect();
         const photoElement = document.querySelector(".hero-photo-malagasy img");
         const photo = photoElement.getBoundingClientRect();
         const figureStyle = getComputedStyle(heroFigure);
@@ -57,7 +57,7 @@ try {
           banner: { left: banner.left, right: banner.right, width: banner.width, height: banner.height },
           title: { width: title.width, height: title.height },
           hero: { left: hero.left, right: hero.right, width: hero.width, height: hero.height },
-          figure: { left: figure.left, top: figure.top, width: figure.width, height: figure.height, position: figureStyle.position, display: figureStyle.display },
+          figure: { left: heroFigureRect.left, top: heroFigureRect.top, width: heroFigureRect.width, height: heroFigureRect.height, position: figureStyle.position, display: figureStyle.display },
           photo: { left: photo.left, top: photo.top, width: photo.width, height: photo.height, display: photoStyle.display, visibility: photoStyle.visibility, position: photoStyle.position, heightRule: photoStyle.height }
         };
       });
