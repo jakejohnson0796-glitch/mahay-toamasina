@@ -165,6 +165,7 @@
 {% endif %}
   <!-- Couche responsive finale, après les styles propres à chaque page. -->
   <link rel="stylesheet" href="/static/responsive-universal.css?v={{ version_asset('responsive-universal.css') }}">
+  <link rel="stylesheet" href="/static/sitewide-refresh.css?v={{ version_asset('sitewide-refresh.css') }}">
 </head>
 <body data-release="{{ release_version() }}" data-ai-renderer="direct-katex-v3"
   class="{% if request.url.path in ['/connexion', '/inscription', '/mot-de-passe-oublie', '/mot-de-passe-oublie/code', '/connexion/2fa'] %}page-auth{% endif %}{% if request.url.path.startswith('/classe') or request.url.path in ['/famille', '/admin/responsables-eleves'] %} page-classe{% endif %}{% if (request.url.path.startswith('/admin') and not mode_apercu_admin) or request.url.path in ['/abonnement', '/sponsoring', '/securite'] %} page-ops{% endif %}"
@@ -727,6 +728,7 @@
 <script nonce="{{ csp_nonce(request) }}" src="/static/js/ai-learning.js?v={{ version_asset('ai-learning.js') }}" defer></script>
 {% endif %}
 <script nonce="{{ csp_nonce(request) }}" src="/static/ux.js?v={{ version_asset('ux.js') }}" defer></script>
+<script nonce="{{ csp_nonce(request) }}" src="/static/js/sitewide-visuals.js?v={{ version_asset('js/sitewide-visuals.js') }}" defer></script>
 <script nonce="{{ csp_nonce(request) }}" src="/static/js/langue.js?v={{ version_asset('js/langue.js') }}" defer></script>
 {% if request.session.get("user_id") and utilisateur is defined and utilisateur and utilisateur.role == "etudiant" %}
 <script nonce="{{ csp_nonce(request) }}" src="/static/js/bilan-reprise.js?v={{ version_asset('js/bilan-reprise.js') }}" defer></script>
