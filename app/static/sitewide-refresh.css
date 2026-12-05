@@ -321,10 +321,15 @@ main:not(.main-auth-page) :is(input, select, textarea):focus-visible {
 main:not(.main-auth-page) :is(button, a, input, select, textarea, summary):focus-visible {
   outline-offset: 3px;
 }
+main:not(.main-auth-page) :is(.table-manifeste-conteneur, .table-responsive, .tableau-scroll, .table-scroll, .ops-table-wrapper, .admin-table-wrapper) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
 main:not(.main-auth-page) :is(table, .table-manifeste, .tableau-admin) {
   border-collapse: separate;
   border-spacing: 0;
-  overflow: hidden;
 }
 main:not(.main-auth-page) :is(table, .table-manifeste, .tableau-admin) thead th {
   background: color-mix(in srgb, var(--content-bg) 78%, var(--content-surface));
