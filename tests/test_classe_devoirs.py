@@ -354,7 +354,7 @@ class TestClasseDevoirs(unittest.TestCase):
                 )
             ).all()
         self.assertEqual(len(notifications), 1)
-        self.assertIn("Étudiant inscrit", notifications[0].contenu)
+        self.assertIn("Etudiant inscrit", notifications[0].contenu)
         self.assertIn("Bilan comptable", notifications[0].contenu)
         self.assertEqual(
             notifications[0].url_destination,
