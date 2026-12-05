@@ -32,14 +32,21 @@
   {% set image_repli = "/static/images/site/universite.svg" %}
 {% endif %}
 
-{% if chemin.startswith("/universites") or chemin.startswith("/profil/academique") or chemin.startswith("/profil/scolaire") or chemin.startswith("/mon-parcours") or chemin.startswith("/rapport-academique") %}
+{% if chemin.startswith("/universites") or chemin.startswith("/profil/academique") or chemin.startswith("/profil/scolaire") or chemin.startswith("/mon-parcours") or chemin.startswith("/rapport-academique") or chemin.startswith("/catalogue-scolaire") %}
   {% set image = "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/%C3%89tudiants.jpg/1280px-%C3%89tudiants.jpg" %}
   {% set image_repli = "/static/images/site/universite.svg" %}
   {% set image_alt = "Un groupe d’étudiants malgaches en sciences réuni devant un bâtiment universitaire." %}
   {% set credit_url = "https://commons.wikimedia.org/wiki/File:%C3%89tudiants.jpg" %}
   {% set credit = "Photo Jogopla · CC BY-SA 4.0" %}
   {% set rubrique = "Études supérieures et avenir" %}
-{% elif chemin.startswith("/dashboard") or chemin.startswith("/classe") or chemin.startswith("/formation") or chemin.startswith("/cercles") or chemin.startswith("/cercle") or chemin.startswith("/enseignant") or chemin.startswith("/harmonisation") or chemin.startswith("/admin") or chemin.startswith("/famille") %}
+{% elif chemin.startswith("/admin") or chemin.startswith("/moderation") or chemin.startswith("/securite") %}
+  {% set image = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG/1280px-Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG" %}
+  {% set image_repli = "/static/images/site/community.svg" %}
+  {% set image_alt = "Une enseignante et des élèves d’une école publique d’Antsiranana travaillent ensemble avec des ardoises." %}
+  {% set credit_url = "https://commons.wikimedia.org/wiki/File:Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG" %}
+  {% set credit = "Photo Lemurbaby · CC BY-SA 3.0" %}
+  {% set rubrique = "Qualité, confiance et sécurité" %}
+{% elif chemin.startswith("/dashboard") or chemin.startswith("/classe") or chemin.startswith("/formation") or chemin.startswith("/cercles") or chemin.startswith("/cercle") or chemin.startswith("/enseignant") or chemin.startswith("/harmonisation") or chemin.startswith("/famille") %}
   {% set image = "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG/1280px-Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG" %}
   {% set image_repli = "/static/images/site/classe.svg" %}
   {% set image_alt = "Une enseignante et des élèves d’une école publique d’Antsiranana travaillent ensemble avec des ardoises." %}
@@ -48,8 +55,6 @@
   {% set rubrique = "Apprendre et collaborer" %}
 {% elif chemin.startswith("/documents") or chemin.startswith("/document") or chemin.startswith("/quiz") or chemin.startswith("/tuteur") or chemin.startswith("/mes-revisions") or chemin.startswith("/session-apprentissage") or chemin.startswith("/carte-connaissances") or chemin.startswith("/objectif-examen") or chemin.startswith("/jeu-cerebral") or chemin.startswith("/defis") or chemin.startswith("/bulletins") or chemin.startswith("/mes-notes") %}
   {% set rubrique = "Ressources et progression" %}
-{% elif chemin.startswith("/admin") or chemin.startswith("/moderation") or chemin.startswith("/securite") %}
-  {% set rubrique = "Qualité, confiance et sécurité" %}
 {% endif %}
 
 {% if chemin.startswith("/quiz") %}
@@ -112,18 +117,39 @@
   {% set titre = "Un cadre clair et responsable" %}
   {% set texte = "Consulte les conditions, les principes éthiques et les informations de confidentialité." %}
   {% set rubrique = "Cadre légal et éthique" %}
+{% elif chemin.startswith("/profil/academique") %}
+  {% set titre = "Construire un profil académique fiable" %}
+  {% set texte = "Retrouve ton établissement, ton cycle et ton parcours pour accéder aux ressources adaptées." %}
+  {% set rubrique = "Profil académique" %}
+{% elif chemin.startswith("/profil/scolaire") or chemin.startswith("/catalogue-scolaire") %}
+  {% set titre = "Repérer les repères de la scolarité malgache" %}
+  {% set texte = "Consulte les niveaux et les informations scolaires utiles à ton apprentissage." %}
+  {% set rubrique = "Parcours scolaire" %}
+{% elif chemin.startswith("/mon-parcours") or chemin.startswith("/rapport-academique") %}
+  {% set titre = "Suivre son parcours et ses progrès" %}
+  {% set texte = "Visualise les étapes parcourues, les résultats disponibles et les objectifs à venir." %}
+  {% set rubrique = "Suivi académique" %}
 {% elif chemin.startswith("/universites") %}
   {% set titre = "Explorer les établissements et les parcours" %}
   {% set texte = "Repère les universités et les informations utiles pour préparer ton parcours." %}
   {% set rubrique = "Universités de Madagascar" %}
+{% elif chemin.startswith("/opportunites") %}
+  {% set titre = "Préparer la prochaine étape de son parcours" %}
+  {% set texte = "Repère les opportunités, appels et ressources utiles pour faire avancer tes projets." %}
+  {% set rubrique = "Opportunités" %}
+{% elif chemin.startswith("/repetiteurs") or chemin.startswith("/mes-demandes-repetiteur") %}
+  {% set titre = "Trouver un accompagnement adapté" %}
+  {% set texte = "Découvre les possibilités de soutien pédagogique et suis tes demandes d’accompagnement." %}
+  {% set rubrique = "Répétition et accompagnement" %}
 {% elif chemin.startswith("/sponsoring") or chemin.startswith("/abonnement") %}
   {% set titre = "Soutenir un apprentissage accessible" %}
   {% set texte = "Découvre les options et les moyens de contribuer au développement de la communauté." %}
   {% set rubrique = "Services et partenariats" %}
 {% endif %}
 
+{% set bandeau_compact = chemin.endswith("/salle") or chemin.endswith("/tableau") or chemin.endswith("/sous-salle") %}
 {% if chemin not in ["/", "/connexion", "/inscription", "/connexion/2fa", "/mot-de-passe-oublie", "/mot-de-passe-oublie/code"] %}
-<section class="visuel-page-global" data-visuel-page="{{ chemin }}" aria-label="Présentation de cette section">
+<section class="visuel-page-global{% if bandeau_compact %} visuel-page-global-compact{% endif %}" data-visuel-page="{{ chemin }}" aria-label="Présentation de cette section">
   <div class="visuel-page-global-texte">
     <span class="visuel-page-eyebrow">{{ rubrique }} · MITARIDALA</span>
     <strong class="visuel-page-title">{{ titre }}</strong>
