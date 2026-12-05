@@ -37,7 +37,7 @@ def _construire_actions_a_traiter_enseignant(
         .where(
             Cours.professeur_id == utilisateur.id,
             Devoir.archive == False,  # noqa: E712
-            RenduDevoir.note.is_(None),
+            (RenduDevoir.note.is_(None) | RenduDevoir.date_correction.is_(None)),
         )
         .group_by(Devoir.id, Cours.id)
         .order_by(Devoir.date_creation, Devoir.id)

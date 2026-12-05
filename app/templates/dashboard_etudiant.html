@@ -482,27 +482,51 @@
         {% endif %}
       </div>
 
-      <div class="tb-panneau">
+      <div class="tb-panneau tb-suivi-devoirs" aria-labelledby="tb-suivi-devoirs-titre">
         <div class="tb-panneau-entete">
-          <h2 class="tb-titre-section">Échéances à venir</h2>
+          <div>
+            <h2 class="tb-titre-section" id="tb-suivi-devoirs-titre">Suivi de tes devoirs</h2>
+            <p class="tb-texte-secondaire">Un même espace pour les travaux à remettre, remis et corrigés.</p>
+          </div>
+          <a href="/mes-notes" class="tb-voir-tout">Voir mes notes →</a>
         </div>
-        {% if echeances_a_venir %}
+        {% if suivi_devoirs and suivi_devoirs.items %}
+        <div class="tb-suivi-devoirs-resume" aria-label="Résumé des devoirs">
+          <span>{{ suivi_devoirs.a_rendre }} à rendre</span>
+          <span>{{ suivi_devoirs.en_retard }} en retard</span>
+          <span>{{ suivi_devoirs.a_corriger }} à corriger</span>
+          <span>{{ suivi_devoirs.corriges }} corrigé(s)</span>
+        </div>
         <div class="tb-liste-activite">
-          {% for e in echeances_a_venir %}
-          <a href="/classe/devoirs/{{ e.devoir.id }}" class="tb-ligne-activite" style="text-decoration:none;">
-            <span class="tb-activite-icone tb-activite-echeance">{{ icone("echeance", 16) }}</span>
+          {% for item in suivi_devoirs.items %}
+          <a href="/classe/devoirs/{{ item.devoir.id }}" class="tb-ligne-activite tb-suivi-devoir-ligne" style="text-decoration:none;">
+            <span class="tb-activite-icone tb-activite-echeance" aria-hidden="true">{{ icone("echeance", 16) }}</span>
             <div class="tb-activite-infos">
-              <strong>{{ e.devoir.titre }}</strong>
-              <span class="tb-activite-detail">{{ e.cours.nom }}</span>
+              <strong>{{ item.devoir.titre }}</strong>
+              <span class="tb-activite-detail">
+                {{ item.cours.nom }} · {{ item.libelle }}
+                {% if item.devoir.date_limite %} · Échéance {{ item.devoir.date_limite.strftime("%d/%m/%Y à %H:%M") }}{% endif %}
+              </span>
+              {% if item.rendu and item.rendu.appreciation_prof %}
+              <small>{{ item.rendu.appreciation_prof }}</small>
+              {% endif %}
             </div>
-            <span class="tb-activite-delai">{{ e.devoir.date_limite.strftime("%d/%m") }}</span>
+            <span class="tb-activite-delai">
+              {% if item.statut == "corrige" %}
+                {{ "%.2f"|format(item.rendu.note) }} / {{ "%.2f"|format(item.devoir.bareme) }}
+              {% elif item.statut == "a_corriger" %}
+                En attente
+              {% else %}
+                {{ item.libelle }}
+              {% endif %}
+            </span>
           </a>
           {% endfor %}
         </div>
         {% else %}
         {{ etat_vide_constellation(
-          titre="Aucune echeance a venir",
-          texte="Les devoirs avec une date limite de tes cours apparaitront ici.",
+          titre="Aucun devoir actif pour le moment",
+          texte="Les devoirs de tes cours apparaîtront ici dès qu'un enseignant les publiera.",
         ) }}
         {% endif %}
       </div>

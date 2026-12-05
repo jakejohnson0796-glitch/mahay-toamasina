@@ -105,6 +105,14 @@ def test_tableau_de_bord_compte_aussi_les_corrections_inachevees():
     source = (ROOT / "app" / "routers" / "dashboard_router.py").read_text(encoding="utf-8")
     assert "RenduDevoir.note.is_(None) | RenduDevoir.date_correction.is_(None)" in source
 
+
+def test_notification_correction_est_emise_si_une_appreciation_change_a_note_constante():
+    source = (ROOT / "app" / "routers" / "classe_router.py").read_text(encoding="utf-8")
+    assert "ancienne_appreciation != rendu.appreciation_prof" in source
+    assert "anciens_details != nouveaux_details" in source
+    assert "ancienne_date_correction is None" in source
+
+
 def test_tableau_enseignant_affiche_les_actions_reelles_a_traiter():
     source = (ROOT / "app" / "templates" / "dashboard_enseignant.html").read_text(encoding="utf-8")
     assert "actions_a_traiter.corrections" in source

@@ -1727,6 +1727,7 @@ class TypeNotification(str, Enum):
     FICHE_REVISION_PRETE = "fiche_revision_prete"
     FICHE_REVISION_DOCUMENT_PRETE = "fiche_revision_document_prete"
     NOUVEAU_DEVOIR = "nouveau_devoir"
+    RENDU_DEVOIR_RECU = "rendu_devoir_recu"
     NOTE_PUBLIEE = "note_publiee"
     STATUT_PRESENCE = "statut_presence"
     RAPPEL_ECHEANCE = "rappel_echeance"

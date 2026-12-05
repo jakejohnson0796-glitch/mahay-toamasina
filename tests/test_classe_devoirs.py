@@ -28,6 +28,8 @@ from app.models import (  # noqa: E402
     InscriptionCours,
     Devoir,
     RenduDevoir,
+    Notification,
+    TypeNotification,
 )
 
 
@@ -297,6 +299,42 @@ class TestClasseDevoirs(unittest.TestCase):
         self.assertIn("28.50", page.text)
         self.assertIn("Bonne méthode", page.text)
         self.assertNotIn("Suggestion IA", page.text)
+
+
+
+    def test_depot_de_copie_notifie_le_professeur_du_cours(self):
+        from app.routers import classe_router
+
+        client = TestClient(app)
+        _connecter(client, "0341101003")
+        jeton = self._csrf(client)
+        with patch.object(
+            classe_router,
+            "sauvegarder_fichier",
+            return_value="uploads/depot-notification-test.pdf",
+        ):
+            reponse = client.post(
+                f"/classe/devoirs/{self.devoir_id}/rendre",
+                data={"_csrf": jeton, "commentaire": "Voici mon travail."},
+                files={"fichier": ("copie.pdf", b"contenu de test", "application/pdf")},
+                follow_redirects=False,
+            )
+
+        self.assertEqual(reponse.status_code, 303)
+        with Session(engine) as session:
+            notifications = session.exec(
+                select(Notification).where(
+                    Notification.destinataire_id == self.prof_id,
+                    Notification.type_notification == TypeNotification.RENDU_DEVOIR_RECU,
+                )
+            ).all()
+        self.assertEqual(len(notifications), 1)
+        self.assertIn("Étudiant inscrit", notifications[0].contenu)
+        self.assertIn("Bilan comptable", notifications[0].contenu)
+        self.assertEqual(
+            notifications[0].url_destination,
+            f"/classe/devoirs/{self.devoir_id}#rendus",
+        )
 
     def test_suggestion_ia_ne_devient_pas_une_note_officielle(self):
         from app.routers import classe_router
