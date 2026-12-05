@@ -16,7 +16,7 @@
   {% set image_repli = "/static/images/site/hero-campus.svg" %}
 {% elif chemin == "/dashboard" %}
   {% set image_repli = "/static/images/site/community.svg" %}
-{% elif chemin.startswith("/jeu-cerebral") %}
+{% elif chemin.startswith("/jeu-cerebral") or chemin.startswith("/jeux-classiques") %}
   {% set image_repli = "/static/images/jeu-cerebral/brain-hero.webp" %}
 {% elif chemin.startswith("/documents") or chemin.startswith("/document") %}
   {% set image_repli = "/static/images/site/documents.svg" %}
@@ -53,7 +53,7 @@
   {% set credit_url = "https://commons.wikimedia.org/wiki/File:Students_doing_group_work_with_slates_in_Antsiranana_Madagascar.JPG" %}
   {% set credit = "Photo Lemurbaby · CC BY-SA 3.0" %}
   {% set rubrique = "Apprendre et collaborer" %}
-{% elif chemin.startswith("/documents") or chemin.startswith("/document") or chemin.startswith("/quiz") or chemin.startswith("/tuteur") or chemin.startswith("/mes-revisions") or chemin.startswith("/session-apprentissage") or chemin.startswith("/carte-connaissances") or chemin.startswith("/objectif-examen") or chemin.startswith("/jeu-cerebral") or chemin.startswith("/defis") or chemin.startswith("/bulletins") or chemin.startswith("/mes-notes") %}
+{% elif chemin.startswith("/documents") or chemin.startswith("/document") or chemin.startswith("/quiz") or chemin.startswith("/tuteur") or chemin.startswith("/mes-revisions") or chemin.startswith("/session-apprentissage") or chemin.startswith("/carte-connaissances") or chemin.startswith("/objectif-examen") or chemin.startswith("/jeu-cerebral") or chemin.startswith("/jeux-classiques") or chemin.startswith("/defis") or chemin.startswith("/bulletins") or chemin.startswith("/mes-notes") or chemin.startswith("/mes-presences") or chemin.startswith("/demande-validation") %}
   {% set rubrique = "Ressources et progression" %}
 {% endif %}
 
@@ -65,10 +65,30 @@
   {% set titre = "Comprendre pas à pas" %}
   {% set texte = "Un accompagnement pédagogique pour avancer à ton rythme et mieux comprendre les notions." %}
   {% set rubrique = "Tuteur et accompagnement IA" %}
+{% elif chemin.startswith("/documents") and "cours-harmonise" in chemin %}
+  {% set titre = "Comprendre les cours harmonisés" %}
+  {% set texte = "Consulte des leçons structurées autour des référentiels et des programmes éducatifs malgaches." %}
+  {% set rubrique = "Harmonisation des cours" %}
 {% elif chemin.startswith("/documents") or chemin.startswith("/document") %}
   {% set titre = "Retrouver les bonnes ressources" %}
   {% set texte = "Cours, fiches, annales et documents organisés pour soutenir chaque parcours." %}
   {% set rubrique = "Bibliothèque pédagogique" %}
+{% elif chemin.startswith("/session-apprentissage") or chemin.startswith("/mes-revisions") or chemin.startswith("/carte-connaissances") %}
+  {% set titre = "Avancer à son rythme, étape par étape" %}
+  {% set texte = "Prépare tes révisions, relie les notions et reprends ta mission d’apprentissage avec des repères clairs." %}
+  {% set rubrique = "Révisions et progression" %}
+{% elif chemin.startswith("/mes-notes") or chemin.startswith("/mes-presences") %}
+  {% set titre = "Suivre ses résultats et son assiduité" %}
+  {% set texte = "Retrouve les notes publiées et les informations de présence de tes cours." %}
+  {% set rubrique = "Suivi scolaire et universitaire" %}
+{% elif chemin.startswith("/demande-validation") %}
+  {% set titre = "Suivre la validation de son profil" %}
+  {% set texte = "Consulte l’état de ta demande et les prochaines étapes avant l’activation de ton espace." %}
+  {% set rubrique = "Validation du profil" %}
+{% elif chemin.startswith("/jeux-classiques") %}
+  {% set titre = "Jouer, réfléchir et apprendre ensemble" %}
+  {% set texte = "Retrouve les défis de culture générale, de calcul et de raisonnement, en solo ou avec d’autres apprenants." %}
+  {% set rubrique = "Jeux classiques" %}
 {% elif chemin.startswith("/formation") %}
   {% set titre = "Se former et développer ses compétences" %}
   {% set texte = "Cours particuliers, langues et apprentissage accompagné dans un espace complémentaire." %}
@@ -101,6 +121,10 @@
   {% set titre = "Ne rien manquer d’important" %}
   {% set texte = "Retrouve les informations et les nouveautés utiles à ton espace." %}
   {% set rubrique = "Notifications" %}
+{% elif chemin == "/feedback/mes-avis" %}
+  {% set titre = "Retrouver les réponses à ses avis" %}
+  {% set texte = "Consulte les retours de l’équipe et l’historique des messages envoyés à MITARIDALA." %}
+  {% set rubrique = "Mes avis et réponses" %}
 {% elif chemin.startswith("/faq") or chemin.startswith("/feedback") or chemin.startswith("/contact") %}
   {% set titre = "Une équipe à l’écoute" %}
   {% set texte = "Trouve une réponse, partage un avis ou contacte l’équipe MITARIDALA." %}
@@ -125,7 +149,7 @@
   {% set titre = "Repérer les repères de la scolarité malgache" %}
   {% set texte = "Consulte les niveaux et les informations scolaires utiles à ton apprentissage." %}
   {% set rubrique = "Parcours scolaire" %}
-{% elif chemin.startswith("/mon-parcours") or chemin.startswith("/rapport-academique") %}
+{% elif chemin.startswith("/mon-parcours") or chemin.startswith("/rapport-academique") or chemin.endswith("/rapport-academique") %}
   {% set titre = "Suivre son parcours et ses progrès" %}
   {% set texte = "Visualise les étapes parcourues, les résultats disponibles et les objectifs à venir." %}
   {% set rubrique = "Suivi académique" %}
