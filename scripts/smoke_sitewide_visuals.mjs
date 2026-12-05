@@ -45,20 +45,27 @@ try {
         const banner = document.querySelector(".visuel-page-global").getBoundingClientRect();
         const title = document.querySelector(".visuel-page-title").getBoundingClientRect();
         const figure = document.querySelector(".visuel-page-global-illustration").getBoundingClientRect();
-        const photo = document.querySelector(".hero-photo-malagasy img").getBoundingClientRect();
+        const hero = document.querySelector(".hero-phare").getBoundingClientRect();
+        const heroFigure = document.querySelector(".hero-photo-malagasy");
+        const figure = heroFigure.getBoundingClientRect();
+        const photoElement = document.querySelector(".hero-photo-malagasy img");
+        const photo = photoElement.getBoundingClientRect();
+        const figureStyle = getComputedStyle(heroFigure);
+        const photoStyle = getComputedStyle(photoElement);
         return {
           scrollWidth: document.documentElement.scrollWidth,
           banner: { left: banner.left, right: banner.right, width: banner.width, height: banner.height },
           title: { width: title.width, height: title.height },
-          figure: { width: figure.width, height: figure.height },
-          photo: { width: photo.width, height: photo.height }
+          hero: { left: hero.left, right: hero.right, width: hero.width, height: hero.height },
+          figure: { left: figure.left, top: figure.top, width: figure.width, height: figure.height, position: figureStyle.position, display: figureStyle.display },
+          photo: { left: photo.left, top: photo.top, width: photo.width, height: photo.height, display: photoStyle.display, visibility: photoStyle.visibility, position: photoStyle.position, heightRule: photoStyle.height }
         };
       });
       if (state.scrollWidth > width + 1) failures.push(theme + " " + width + "px : débordement horizontal");
       if (state.banner.width < 1 || state.banner.height < 180) failures.push(theme + " " + width + "px : bannière absente ou trop petite");
       if (state.title.width < 1 || state.title.height < 1) failures.push(theme + " " + width + "px : titre invisible");
       if (state.figure.width < 1 || state.figure.height < 1) failures.push(theme + " " + width + "px : photo bannière invisible");
-      if (state.photo.width < 1 || state.photo.height < 1) failures.push(theme + " " + width + "px : photo hero invisible");
+      if (state.photo.width < 1 || state.photo.height < 1) failures.push(theme + " " + width + "px : photo hero invisible " + JSON.stringify(state));
     }
   }
 } finally {
