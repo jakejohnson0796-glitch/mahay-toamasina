@@ -68,6 +68,8 @@ def test_feuilles_visuelles_respectent_les_themes_et_les_petits_ecrans():
     assert "@media (prefers-reduced-motion: reduce)" in css
     assert ".visuel-page-global-illustration" in css
     assert ".hero-photo-malagasy" in css
+    assert ".table-manifeste-conteneur" in css
+    assert "overflow-x: auto" in css
 
 
 def test_templates_jinja_compilent_apres_la_refonte_globale():
