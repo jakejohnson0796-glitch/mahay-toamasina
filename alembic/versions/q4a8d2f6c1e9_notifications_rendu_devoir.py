@@ -7,7 +7,11 @@ from alembic import op
 
 
 revision: str = "q4a8d2f6c1e9"
-down_revision: Union[str, Sequence[str], None] = "z3a9c7d1e5f2"
+# Fusionne les deux têtes historiques du dépôt avant d'ajouter le nouvel événement.
+down_revision: Union[str, Sequence[str], None] = (
+    "z3a9c7d1e5f2",
+    "h4b8e2c6f0a9",
+)
 branch_labels = None
 depends_on = None
 
