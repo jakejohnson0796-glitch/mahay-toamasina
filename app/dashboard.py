@@ -428,8 +428,8 @@ def suivi_devoirs(
         select(Devoir)
         .where(Devoir.cours_id.in_(cours_ids))
         .where(Devoir.archive == False)  # noqa: E712
-        .order_by(Devoir.date_limite.asc(), Devoir.date_creation.desc())
-        .limit(40)
+        .order_by(Devoir.date_creation.desc())
+        .limit(80)
     ).all()
     if not devoirs:
         return {
@@ -581,7 +581,6 @@ def donnees_dashboard(session: Session, utilisateur: Utilisateur) -> dict:
         "activite_recente": activite_recente(session, utilisateur.id, documents, tentatives),
         "ressources_populaires": ressources_populaires(session, utilisateur),
         "recommandations": recommandations(session, utilisateur),
-        "echeances_a_venir": echeances_a_venir(session, utilisateur.id),
         "suivi_devoirs": suivi_devoirs(session, utilisateur.id),
         "progression_matieres": progression_matieres(session, utilisateur),
         "notions_a_revoir": quiz_module.plan_revision_du_jour(session, utilisateur.id, limit=6),

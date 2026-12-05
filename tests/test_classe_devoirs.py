@@ -57,7 +57,7 @@ class TestClasseDevoirs(unittest.TestCase):
     def setUp(self):
         rate_limit._tentatives.clear()
         with Session(engine) as session:
-            for table in (RenduDevoir, Devoir, InscriptionCours, Cours, Utilisateur):
+            for table in (Notification, RenduDevoir, Devoir, InscriptionCours, Cours, Utilisateur):
                 for ligne in session.exec(select(table)).all():
                     session.delete(ligne)
             session.commit()
@@ -291,6 +291,32 @@ class TestClasseDevoirs(unittest.TestCase):
         self.assertEqual(rendu.note, 28.5)
         self.assertIsNotNone(rendu.date_correction)
         self.assertIn("commentaire_criteres", rendu.details_correction_json)
+
+        mise_a_jour = client.post(
+            f"/classe/devoirs/rendus/{self.rendu_id}/noter",
+            data={
+                "_csrf": jeton,
+                "note": "28.5",
+                "appreciation_prof": "Retour complémentaire : précise davantage les étapes.",
+                "details_correction": "Exactitude : 14/15 ; méthode : 10/10 ; présentation : 4.5/5 ; précision : ajoutée",
+            },
+            follow_redirects=False,
+        )
+        self.assertIn("correction=validee", mise_a_jour.headers["location"])
+        with Session(engine) as session:
+            rendu = session.get(RenduDevoir, self.rendu_id)
+            notifications = session.exec(
+                select(Notification).where(
+                    Notification.destinataire_id == self.etudiant_id,
+                    Notification.type_notification == TypeNotification.NOTE_PUBLIEE,
+                )
+            ).all()
+        self.assertEqual(rendu.note, 28.5)
+        self.assertEqual(
+            rendu.appreciation_prof,
+            "Retour complémentaire : précise davantage les étapes.",
+        )
+        self.assertEqual(len(notifications), 2)
 
         etudiant = TestClient(app)
         _connecter(etudiant, "0341101003")
