@@ -71,7 +71,7 @@ try {
 
   // Les pages de salle gardent leur bandeau compact afin de préserver
   // l'espace vertical du tableau blanc et des contrôles de visioconférence.
-  await page.locator(".visuel-page-global").evaluate((el) => el.classList.add("visuel-page-global-compact"));
+  await page.locator(".visuel-page-global").evaluate((el) => el.setAttribute("data-bandeau-compact", "true"));
   for (const theme of ["clair", "sombre"]) {
     await page.locator("html").evaluate((el, value) => el.setAttribute("data-theme", value), theme);
     for (const width of [320, 390, 640, 768, 1024, 1440]) {
