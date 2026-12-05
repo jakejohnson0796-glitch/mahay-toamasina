@@ -47,6 +47,12 @@ def test_assignment_workflow_labels_are_translated_in_malagasy_and_english():
         '"Aucun devoir actif pour le moment":',
         '"Nouvelle copie reçue":',
         '"Copies à corriger ou à finaliser":',
+        '"à rendre":',
+        '"en retard":',
+        '"à corriger":',
+        '"corrigé(s)":',
+        '"Échéance":',
+        '"En attente":',
     )
     for label in labels:
         assert label in mg, f"Traduction malagasy manquante : {label}"

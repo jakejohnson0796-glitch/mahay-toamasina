@@ -492,10 +492,10 @@
         </div>
         {% if suivi_devoirs and suivi_devoirs.items %}
         <div class="tb-suivi-devoirs-resume" aria-label="Résumé des devoirs">
-          <span>{{ suivi_devoirs.a_rendre }} à rendre</span>
-          <span>{{ suivi_devoirs.en_retard }} en retard</span>
-          <span>{{ suivi_devoirs.a_corriger }} à corriger</span>
-          <span>{{ suivi_devoirs.corriges }} corrigé(s)</span>
+          <span>{{ suivi_devoirs.a_rendre }} <span>à rendre</span></span>
+          <span>{{ suivi_devoirs.en_retard }} <span>en retard</span></span>
+          <span>{{ suivi_devoirs.a_corriger }} <span>à corriger</span></span>
+          <span>{{ suivi_devoirs.corriges }} <span>corrigé(s)</span></span>
         </div>
         <div class="tb-liste-activite">
           {% for item in suivi_devoirs.items %}
@@ -504,8 +504,13 @@
             <div class="tb-activite-infos">
               <strong>{{ item.devoir.titre }}</strong>
               <span class="tb-activite-detail">
-                {{ item.cours.nom }} · {{ item.libelle }}
-                {% if item.devoir.date_limite %} · Échéance {{ item.devoir.date_limite.strftime("%d/%m/%Y à %H:%M") }}{% endif %}
+                <span>{{ item.cours.nom }}</span>
+                <span>·</span>
+                <span>{{ item.libelle }}</span>
+                {% if item.devoir.date_limite %}
+                <span>·</span><span>Échéance</span>
+                <span>{{ item.devoir.date_limite.strftime("%d/%m/%Y à %H:%M") }}</span>
+                {% endif %}
               </span>
               {% if item.rendu and item.rendu.appreciation_prof %}
               <small>{{ item.rendu.appreciation_prof }}</small>
