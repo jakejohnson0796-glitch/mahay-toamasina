@@ -206,9 +206,14 @@ main > .visuel-page-global {
 .hero-photo-malagasy {
   position: absolute;
   z-index: 1;
-  inset: 0 0 0 auto;
+  top: 0;
+  right: 0;
+  bottom: 0;
   width: 38%;
+  height: 100%;
   min-width: 280px;
+  min-height: 450px;
+  display: block;
   margin: 0;
   overflow: hidden;
   border-left: 1px solid rgba(255,255,255,.16);
@@ -458,8 +463,9 @@ html[data-theme="sombre"] .pied { border-top-color: rgba(255,255,255,.08); }
     position: relative;
     inset: auto;
     width: 100%;
-    min-width: 0;
     height: clamp(190px, 42vw, 300px);
+    min-width: 0;
+    min-height: 0;
     margin-top: 1.4rem;
     border: 1px solid rgba(255,255,255,.17);
     border-radius: 20px;
