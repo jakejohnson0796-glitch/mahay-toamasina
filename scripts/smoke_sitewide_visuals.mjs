@@ -68,6 +68,24 @@ try {
       if (state.photo.width < 1 || state.photo.height < 1) failures.push(theme + " " + width + "px : photo hero invisible " + JSON.stringify(state));
     }
   }
+
+  // Les pages de salle gardent leur bandeau compact afin de préserver
+  // l'espace vertical du tableau blanc et des contrôles de visioconférence.
+  await page.locator(".visuel-page-global").evaluate((el) => el.classList.add("visuel-page-global-compact"));
+  for (const theme of ["clair", "sombre"]) {
+    await page.locator("html").evaluate((el, value) => el.setAttribute("data-theme", value), theme);
+    for (const width of [320, 390, 640, 768, 1024, 1440]) {
+      await page.setViewportSize({ width, height: width < 600 ? 820 : 940 });
+      const compact = await page.evaluate(() => {
+        const banner = document.querySelector(".visuel-page-global-compact").getBoundingClientRect();
+        const photo = document.querySelector(".visuel-page-global-compact .visuel-page-global-illustration").getBoundingClientRect();
+        return { bannerHeight: banner.height, photoWidth: photo.width, scrollWidth: document.documentElement.scrollWidth };
+      });
+      if (compact.bannerHeight > 190) failures.push(theme + " " + width + "px : le bandeau compact prend trop de hauteur");
+      if (compact.photoWidth < 70) failures.push(theme + " " + width + "px : la photo du bandeau compact est masquée");
+      if (compact.scrollWidth > width + 1) failures.push(theme + " " + width + "px : débordement avec le bandeau compact");
+    }
+  }
 } finally {
   await browser.close();
 }
@@ -76,4 +94,4 @@ if (failures.length) {
   failures.slice(0, 30).forEach((failure) => console.error(" - " + failure));
   process.exit(1);
 }
-console.log("Smoke refonte globale OK : 22 dimensions de vue, thèmes clair/sombre, bannières et repli des photos.");
+console.log("Smoke refonte globale OK : 22 dimensions de vue, 12 contrôles compacts, thèmes clair/sombre, bannières et repli des photos.");
