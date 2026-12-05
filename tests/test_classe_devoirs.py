@@ -323,7 +323,7 @@ class TestClasseDevoirs(unittest.TestCase):
         page = etudiant.get(f"/classe/devoirs/{self.devoir_id}")
         self.assertEqual(page.status_code, 200)
         self.assertIn("28.50", page.text)
-        self.assertIn("Bonne méthode", page.text)
+        self.assertIn("Retour complémentaire : précise davantage les étapes.", page.text)
         self.assertNotIn("Suggestion IA", page.text)
 
 
