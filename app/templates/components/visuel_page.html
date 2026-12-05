@@ -177,7 +177,7 @@
 
 {% set bandeau_compact = chemin.endswith("/salle") or chemin.endswith("/tableau") or chemin.endswith("/sous-salle") %}
 {% if chemin not in ["/", "/connexion", "/inscription", "/connexion/2fa", "/mot-de-passe-oublie", "/mot-de-passe-oublie/code"] %}
-<section class="visuel-page-global{% if bandeau_compact %} visuel-page-global-compact{% endif %}" data-visuel-page="{{ chemin }}" aria-label="Présentation de cette section">
+<section class="visuel-page-global" data-visuel-page="{{ chemin }}" data-bandeau-compact="{{ 'true' if bandeau_compact else 'false' }}" aria-label="Présentation de cette section">
   <div class="visuel-page-global-texte">
     <span class="visuel-page-eyebrow">{{ rubrique }} · MITARIDALA</span>
     <strong class="visuel-page-title">{{ titre }}</strong>
