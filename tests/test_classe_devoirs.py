@@ -28,6 +28,8 @@ from app.models import (  # noqa: E402
     InscriptionCours,
     Devoir,
     RenduDevoir,
+    Notification,
+    TypeNotification,
 )
 
 
@@ -55,7 +57,7 @@ class TestClasseDevoirs(unittest.TestCase):
     def setUp(self):
         rate_limit._tentatives.clear()
         with Session(engine) as session:
-            for table in (RenduDevoir, Devoir, InscriptionCours, Cours, Utilisateur):
+            for table in (Notification, RenduDevoir, Devoir, InscriptionCours, Cours, Utilisateur):
                 for ligne in session.exec(select(table)).all():
                     session.delete(ligne)
             session.commit()
@@ -290,13 +292,74 @@ class TestClasseDevoirs(unittest.TestCase):
         self.assertIsNotNone(rendu.date_correction)
         self.assertIn("commentaire_criteres", rendu.details_correction_json)
 
+        mise_a_jour = client.post(
+            f"/classe/devoirs/rendus/{self.rendu_id}/noter",
+            data={
+                "_csrf": jeton,
+                "note": "28.5",
+                "appreciation_prof": "Retour complémentaire : précise davantage les étapes.",
+                "details_correction": "Exactitude : 14/15 ; méthode : 10/10 ; présentation : 4.5/5 ; précision : ajoutée",
+            },
+            follow_redirects=False,
+        )
+        self.assertIn("correction=validee", mise_a_jour.headers["location"])
+        with Session(engine) as session:
+            rendu = session.get(RenduDevoir, self.rendu_id)
+            notifications = session.exec(
+                select(Notification).where(
+                    Notification.destinataire_id == self.etudiant_id,
+                    Notification.type_notification == TypeNotification.NOTE_PUBLIEE,
+                )
+            ).all()
+        self.assertEqual(rendu.note, 28.5)
+        self.assertEqual(
+            rendu.appreciation_prof,
+            "Retour complémentaire : précise davantage les étapes.",
+        )
+        self.assertEqual(len(notifications), 2)
+
         etudiant = TestClient(app)
         _connecter(etudiant, "0341101003")
         page = etudiant.get(f"/classe/devoirs/{self.devoir_id}")
         self.assertEqual(page.status_code, 200)
         self.assertIn("28.50", page.text)
-        self.assertIn("Bonne méthode", page.text)
+        self.assertIn("Retour complémentaire : précise davantage les étapes.", page.text)
         self.assertNotIn("Suggestion IA", page.text)
+
+
+
+    def test_depot_de_copie_notifie_le_professeur_du_cours(self):
+        from app.routers import classe_router
+
+        client = TestClient(app)
+        jeton = _connecter(client, "0341101003")
+        with patch.object(
+            classe_router,
+            "sauvegarder_fichier",
+            return_value="uploads/depot-notification-test.pdf",
+        ):
+            reponse = client.post(
+                f"/classe/devoirs/{self.devoir_id}/rendre",
+                data={"_csrf": jeton, "commentaire": "Voici mon travail."},
+                files={"fichier": ("copie.pdf", b"contenu de test", "application/pdf")},
+                follow_redirects=False,
+            )
+
+        self.assertEqual(reponse.status_code, 303)
+        with Session(engine) as session:
+            notifications = session.exec(
+                select(Notification).where(
+                    Notification.destinataire_id == self.prof_id,
+                    Notification.type_notification == TypeNotification.RENDU_DEVOIR_RECU,
+                )
+            ).all()
+        self.assertEqual(len(notifications), 1)
+        self.assertIn("Etudiant inscrit", notifications[0].contenu)
+        self.assertIn("Bilan comptable", notifications[0].contenu)
+        self.assertEqual(
+            notifications[0].url_destination,
+            f"/classe/devoirs/{self.devoir_id}#rendus",
+        )
 
     def test_suggestion_ia_ne_devient_pas_une_note_officielle(self):
         from app.routers import classe_router

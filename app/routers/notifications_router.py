@@ -31,6 +31,7 @@ def _notification_vue(notification: Notification) -> dict:
         "fiche_revision_prete": "Fiche de révision prête",
         "fiche_revision_document_prete": "Fiche de cours disponible",
         "nouveau_devoir": "Nouveau devoir",
+        "rendu_devoir_recu": "Nouvelle copie reçue",
         "note_publiee": "Nouvelle note publiée",
         "statut_presence": "Mise à jour de présence",
         "rappel_echeance": "Rappel d’échéance",

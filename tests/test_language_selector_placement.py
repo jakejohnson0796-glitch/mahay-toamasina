@@ -65,6 +65,7 @@ def test_english_dictionary_covers_core_ui_and_preserves_scientific_content():
     keys = re.findall(r'^\s*"((?:\\.|[^"\\])*)"\s*:', english, re.MULTILINE)
     assert len(keys) >= 1_600
     assert len(keys) == len(set(keys)), "English dictionary contains duplicate keys"
+    assert '"En file d’attente": "Queued"' in english
     for source, translated in {
         "Tableau de bord": "Dashboard",
         "Tuteur IA": "AI Tutor",
@@ -96,6 +97,7 @@ def test_malagasy_dictionary_covers_settings_circles_and_games():
     keys = re.findall(r'^\s*"((?:\\.|[^"\\])*)"\s*:', malagasy, re.MULTILINE)
     assert len(keys) >= 3_000
     assert len(keys) == len(set(keys)), "Malagasy dictionary contains duplicate keys"
+    assert '"En file d’attente": "Ao anaty filaharana"' in malagasy
     for source, translated in {
         "Langue de l’interface": "Fitenin'ny interface",
         "Langue préférée": "Fiteny tiana hampiasaina",

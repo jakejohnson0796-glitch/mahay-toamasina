@@ -91,7 +91,8 @@ def test_student_dashboard_copy_uses_consistent_accents():
     assert "Dernière consultation :" in dashboard
     assert "Activité récente" in dashboard
     assert "Mes cercles d’étude" in dashboard
-    assert "Échéances à venir" in dashboard
+    assert "Suivi de tes devoirs" in dashboard
+    assert "Aucun devoir actif pour le moment" in dashboard
 
 
 def test_objective_exam_quiz_and_tutor_subpages_have_both_locales():

@@ -2509,6 +2509,19 @@ def rendre_devoir(
             devoir_id=devoir_id, utilisateur_id=utilisateur.id, chemin_fichier=chemin_stocke,
             nom_fichier_original=fichier.filename or "rendu", commentaire=commentaire or None,
         ))
+    if cours.professeur_id != utilisateur.id:
+        session.add(Notification(
+            destinataire_id=cours.professeur_id,
+            type_notification=TypeNotification.RENDU_DEVOIR_RECU,
+            contenu=(
+                f"Nouvelle copie de {utilisateur.nom} pour « {devoir.titre} » "
+                f"dans le cours « {cours.nom} »."
+            ),
+            acteur_id=utilisateur.id,
+            url_destination=f"/classe/devoirs/{devoir.id}#rendus",
+        ))
+    # Le rendu et sa notification sont persistés dans une même transaction :
+    # l'apprenant ne reçoit pas une erreur après un dépôt déjà enregistré.
     session.commit()
     if ancien_chemin and ancien_chemin != chemin_stocke:
         try:
@@ -2570,19 +2583,32 @@ def noter_rendu(
         return RedirectResponse(f"/classe/devoirs/{devoir.id}?erreur=note_hors_bareme#rendus", status_code=303)
 
     ancienne_note = rendu.note
+    ancienne_appreciation = rendu.appreciation_prof
+    anciens_details = rendu.details_correction_json
+    ancienne_date_correction = rendu.date_correction
     details = (details_correction or "").strip()[:4000]
-    rendu.note = round(note_validee, 2)
-    rendu.appreciation_prof = (appreciation_prof or "").strip()[:1800] or None
-    rendu.details_correction_json = json.dumps(
+    nouveaux_details = json.dumps(
         {"commentaire_criteres": details}, ensure_ascii=False
     ) if details else None
+    rendu.note = round(note_validee, 2)
+    rendu.appreciation_prof = (appreciation_prof or "").strip()[:1800] or None
+    rendu.details_correction_json = nouveaux_details
     rendu.date_correction = datetime.utcnow()
     session.add(rendu)
-    if ancienne_note is None or ancienne_note != rendu.note:
+    correction_modifiee = (
+        ancienne_date_correction is None
+        or ancienne_note != rendu.note
+        or ancienne_appreciation != rendu.appreciation_prof
+        or anciens_details != nouveaux_details
+    )
+    if correction_modifiee:
         session.add(Notification(
             destinataire_id=rendu.utilisateur_id,
             type_notification=TypeNotification.NOTE_PUBLIEE,
-            contenu=f"Ta note pour « {devoir.titre} » dans « {cours.nom} » est disponible.",
+            contenu=(
+                f"La correction du devoir « {devoir.titre} » dans « {cours.nom} » "
+                "a été publiée ou mise à jour. Consulte ta note et les commentaires."
+            ),
             acteur_id=utilisateur.id,
             url_destination=f"/classe/devoirs/{devoir.id}",
         ))

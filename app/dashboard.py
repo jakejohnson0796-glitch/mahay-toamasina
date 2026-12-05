@@ -377,6 +377,8 @@ def echeances_a_venir(session: Session, utilisateur_id: int) -> List[dict]:
         .where(Devoir.cours_id.in_(cours_ids))
         .where(Devoir.date_limite != None)  # noqa: E711
         .where(Devoir.date_limite > datetime.utcnow())
+        .where(Devoir.est_clos == False)  # noqa: E712
+        .where(Devoir.archive == False)  # noqa: E712
         .order_by(Devoir.date_limite.asc())
     ).all()
 
@@ -396,6 +398,109 @@ def echeances_a_venir(session: Session, utilisateur_id: int) -> List[dict]:
         if len(resultats) >= NB_ECHEANCES:
             break
     return resultats
+
+
+def suivi_devoirs(
+    session: Session,
+    utilisateur_id: int,
+    maintenant: Optional[datetime] = None,
+    limite: int = 8,
+) -> dict:
+    """Expose le cycle de vie réel des devoirs inscrits par l'apprenant.
+
+    Un devoir est « corrigé » seulement si une note ET sa date de correction
+    sont enregistrées. Les suggestions IA seules ne deviennent jamais des
+    notes officielles. Les éléments archivés restent hors du tableau actif.
+    """
+    maintenant = maintenant or datetime.utcnow()
+    cours_ids = session.exec(
+        select(InscriptionCours.cours_id).where(
+            InscriptionCours.utilisateur_id == utilisateur_id
+        )
+    ).all()
+    if not cours_ids:
+        return {
+            "items": [], "a_rendre": 0, "en_retard": 0,
+            "a_corriger": 0, "corriges": 0, "clos": 0,
+        }
+
+    devoirs = session.exec(
+        select(Devoir)
+        .where(Devoir.cours_id.in_(cours_ids))
+        .where(Devoir.archive == False)  # noqa: E712
+        .order_by(Devoir.date_creation.desc())
+        .limit(80)
+    ).all()
+    if not devoirs:
+        return {
+            "items": [], "a_rendre": 0, "en_retard": 0,
+            "a_corriger": 0, "corriges": 0, "clos": 0,
+        }
+
+    devoir_ids = [devoir.id for devoir in devoirs if devoir.id is not None]
+    rendus = session.exec(
+        select(RenduDevoir).where(
+            RenduDevoir.utilisateur_id == utilisateur_id,
+            RenduDevoir.devoir_id.in_(devoir_ids),
+        )
+    ).all() if devoir_ids else []
+    rendu_par_devoir = {rendu.devoir_id: rendu for rendu in rendus}
+    cours = session.exec(select(Cours).where(Cours.id.in_(cours_ids))).all()
+    cours_par_id = {item.id: item for item in cours}
+
+    compteurs = {
+        "a_rendre": 0, "en_retard": 0, "a_corriger": 0,
+        "corriges": 0, "clos": 0,
+    }
+    priorite = {"a_rendre": 0, "en_retard": 1, "a_corriger": 2, "corrige": 3, "clos": 4}
+    libelles = {
+        "a_rendre": "À rendre",
+        "en_retard": "En retard",
+        "a_corriger": "Remis · en attente de correction",
+        "corrige": "Correction publiée",
+        "clos": "Dépôts clôturés",
+    }
+    items = []
+    for devoir in devoirs:
+        rendu = rendu_par_devoir.get(devoir.id)
+        if rendu is not None:
+            if rendu.note is not None and rendu.date_correction is not None:
+                statut = "corrige"
+                compteurs["corriges"] += 1
+            else:
+                statut = "a_corriger"
+                compteurs["a_corriger"] += 1
+        elif devoir.est_clos:
+            statut = "clos"
+            compteurs["clos"] += 1
+        elif devoir.date_limite is not None and devoir.date_limite < maintenant:
+            statut = "en_retard"
+            compteurs["en_retard"] += 1
+        else:
+            statut = "a_rendre"
+            compteurs["a_rendre"] += 1
+
+        cours_item = cours_par_id.get(devoir.cours_id)
+        if not cours_item:
+            continue
+        note_sur_20 = None
+        if rendu is not None and rendu.note is not None and devoir.bareme > 0:
+            note_sur_20 = round(float(rendu.note) / float(devoir.bareme) * 20, 2)
+        items.append({
+            "devoir": devoir,
+            "cours": cours_item,
+            "rendu": rendu,
+            "statut": statut,
+            "libelle": libelles[statut],
+            "note_sur_20": note_sur_20,
+        })
+
+    items.sort(key=lambda item: (
+        priorite[item["statut"]],
+        item["devoir"].date_limite or datetime.max,
+        item["devoir"].date_creation,
+    ))
+    return {"items": items[:max(1, min(int(limite), 20))], **compteurs}
 
 
 def progression_matieres(session: Session, utilisateur: Utilisateur) -> List[dict]:
@@ -476,7 +581,7 @@ def donnees_dashboard(session: Session, utilisateur: Utilisateur) -> dict:
         "activite_recente": activite_recente(session, utilisateur.id, documents, tentatives),
         "ressources_populaires": ressources_populaires(session, utilisateur),
         "recommandations": recommandations(session, utilisateur),
-        "echeances_a_venir": echeances_a_venir(session, utilisateur.id),
+        "suivi_devoirs": suivi_devoirs(session, utilisateur.id),
         "progression_matieres": progression_matieres(session, utilisateur),
         "notions_a_revoir": quiz_module.plan_revision_du_jour(session, utilisateur.id, limit=6),
         "prochaine_revision": prochaine_revision,
