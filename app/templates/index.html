@@ -16,7 +16,7 @@
   </p>
   <div class="cta-groupe">
     <a class="bouton bouton-primaire" href="/documents">Explorer les documents</a>
-    <a class="bouton bouton-secondaire" href="/cercles">Decouvrir les cercles</a>
+    <a class="bouton bouton-secondaire" href="/cercles">Découvrir les cercles</a>
     <a class="bouton bouton-secondaire" href="/opportunites">Explorer les opportunités</a>
   </div>
 
@@ -55,7 +55,7 @@
   </div>
   <div class="stat">
     <span class="stat-nombre">{{ nb_universites }}</span>
-    <span class="stat-label">universites partenaires</span>
+    <span class="stat-label">universités partenaires</span>
   </div>
   <div class="stat">
     <span class="stat-nombre">{{ nb_cercles_actifs }}</span>
@@ -63,15 +63,15 @@
   </div>
   <div class="stat">
     <span class="stat-nombre">{{ nb_quiz_completes }}</span>
-    <span class="stat-label">quiz completes</span>
+    <span class="stat-label">quiz complétés</span>
   </div>
 </section>
 
 <section class="derniers">
-  <h2>Dernieres entrees au registre</h2>
+  <h2>Dernières entrées au registre</h2>
   <table class="table-manifeste">
     <thead>
-      <tr><th>Reference</th><th>Titre</th><th>Matiere</th><th>Annee</th></tr>
+      <tr><th>Référence</th><th>Titre</th><th>Matiere</th><th>Année</th></tr>
     </thead>
     <tbody>
       {% for doc in derniers_documents %}
@@ -82,7 +82,7 @@
         <td>{{ doc.annee }}</td>
       </tr>
       {% else %}
-      <tr><td colspan="4">Le registre est encore vide — soyez les premiers a deposer un document.</td></tr>
+      <tr><td colspan="4">Le registre est encore vide — soyez les premiers à déposer un document.</td></tr>
       {% endfor %}
     </tbody>
   </table>
