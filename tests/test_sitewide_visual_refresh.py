@@ -126,3 +126,28 @@ def test_repli_photo_est_aussi_execute_si_erreur_survenue_avant_domcontentloaded
     assert "image.complete && image.naturalWidth === 0" in script
     assert "utiliserRepli();" in script
     assert 'image.addEventListener("error", utiliserRepli, { once: true })' in script
+
+
+
+def test_pages_de_progression_jeux_validation_et_avis_ont_un_titre_adapte():
+    from types import SimpleNamespace
+
+    env = Environment(loader=FileSystemLoader(ROOT / "app" / "templates"))
+    template = env.get_template("components/visuel_page.html")
+
+    cas = {
+        "/session-apprentissage": "Avancer à son rythme, étape par étape",
+        "/mes-revisions": "Avancer à son rythme, étape par étape",
+        "/carte-connaissances": "Avancer à son rythme, étape par étape",
+        "/mes-notes": "Suivre ses résultats et son assiduité",
+        "/mes-presences": "Suivre ses résultats et son assiduité",
+        "/demande-validation": "Suivre la validation de son profil",
+        "/jeux-classiques": "Jouer, réfléchir et apprendre ensemble",
+        "/feedback/mes-avis": "Retrouver les réponses à ses avis",
+        "/documents/12/cours-harmonise": "Comprendre les cours harmonisés",
+        "/classe/12/rapport-academique": "Suivre son parcours et ses progrès",
+    }
+    for path, expected_title in cas.items():
+        request = SimpleNamespace(url=SimpleNamespace(path=path))
+        rendered = template.render(request=request)
+        assert expected_title in rendered, f"Le titre de {path} n'est pas adapté."
