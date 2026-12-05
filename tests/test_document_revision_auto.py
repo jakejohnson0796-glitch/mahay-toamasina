@@ -477,7 +477,7 @@ def test_hub_et_fiche_document_sont_des_templates_compilables():
     assert 'doc.type_document.value == "cours"' in source_bibliotheque
     assert "doc-revision-telechargements" in source_bibliotheque
     assert "doc-revision-statut-attente" in source_bibliotheque
-    assert "En attente" in source_bibliotheque
+    assert "En file d’attente" in source_bibliotheque
     assert "À planifier" in source_bibliotheque
     assert "La fiche est inscrite dans la file de traitement IA" in source_bibliotheque
     assert "Préparer ma fiche" in source_bibliotheque
