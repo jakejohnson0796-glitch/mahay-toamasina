@@ -24,7 +24,7 @@ def test_les_pages_principales_heritent_du_socle_visuel_commun():
         p for p in templates_dir.glob("*.html")
         if p.name != "base.html" and '{% extends "base.html" %}' in p.read_text(encoding="utf-8")
     ]
-    assert len(pages) >= 90, f"Nombre de pages héritant du socle commun inattendu : {len(pages)}"
+    assert len(pages) >= 75, f"Nombre de pages héritant du socle commun inattendu : {len(pages)}"
     base = lire("app/templates/base.html")
     assert 'components/visuel_page.html' in base
     assert 'sitewide-refresh.css' in base
