@@ -510,3 +510,32 @@ html[data-theme="sombre"] .formation-page :is(.formation-breadcrumb,.formation-b
 @media(max-width:620px){
   .formation-page .formation-highlights{grid-template-columns:1fr;}
 }
+
+
+/* La fiche d'un cours possède son propre panneau blanc : en mode sombre,
+   il doit suivre la palette sombre, comme le reste des composants formation. */
+html[data-theme="sombre"] .formation-page .formation-detail-hero{
+  color:#e1ece4;
+  background:#203329;
+  border-color:#4a6250;
+  box-shadow:0 12px 30px rgba(0,0,0,.16);
+}
+html[data-theme="sombre"] .formation-page .formation-detail-hero h1{
+  color:#f1f7f2;
+}
+html[data-theme="sombre"] .formation-page .formation-detail-hero .formation-course-sub{
+  color:#c4d5ca;
+}
+html[data-theme="sombre"] .formation-page .formation-detail-hero .formation-detail-description,
+html[data-theme="sombre"] .formation-page .formation-detail-hero .formation-detail-objectifs{
+  color:#d0ded4;
+  line-height:1.75;
+}
+html[data-theme="sombre"] .formation-page .formation-detail-hero .formation-chip{
+  color:#dcf1e1;
+  background:#31513a;
+}
+html[data-theme="sombre"] .formation-page .formation-detail-hero .formation-enrolled{
+  color:#e5f5e9;
+  background:#315b3e;
+}

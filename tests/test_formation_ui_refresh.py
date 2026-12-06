@@ -58,3 +58,14 @@ def test_theme_sombre_renforce_le_contraste_et_la_taille_des_textes():
     assert "formation-highlights p" in css
     assert "formation-button-secondary" in css
     assert "@media(max-width:1100px)" in css
+
+
+def test_theme_sombre_donne_un_fond_fonce_au_panneau_detail_cours():
+    css = lire("app/static/formation.css")
+    template = lire("app/templates/formation_cours.html")
+
+    assert 'class="formation-page formation-detail"' in template
+    assert "html[data-theme=\"sombre\"] .formation-page .formation-detail-hero" in css
+    assert "background:#203329" in css
+    assert "color:#f1f7f2" in css
+    assert "formation-detail-description" in css
