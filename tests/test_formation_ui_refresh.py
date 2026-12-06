@@ -48,3 +48,13 @@ def test_catalogue_formation_reste_accessible_sur_mobile_et_en_theme_sombre():
 def test_template_formation_compile_avec_jinja():
     env = Environment(loader=FileSystemLoader(ROOT / "app" / "templates"))
     env.get_template("formation.html")
+
+
+def test_theme_sombre_renforce_le_contraste_et_la_taille_des_textes():
+    css = lire("app/static/formation.css")
+
+    assert "color:#d0ded4" in css
+    assert "color:#f1f7f2" in css
+    assert "formation-highlights p" in css
+    assert "formation-button-secondary" in css
+    assert "@media(max-width:1100px)" in css
