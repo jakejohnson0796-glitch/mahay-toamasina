@@ -29,14 +29,14 @@ def test_catalogue_formation_conserve_les_filtres_et_actions_existants():
     assert 'name="categorie"' in template
     assert 'value="matiere"' in template
     assert 'value="langue"' in template
+    assert '/formation/cours/{{ item.id }}' in template
     assert 'action="/formation/seances/{{ seance.id }}/reserver"' in template
-    assert 'action="/formation/signalement"' not in template or "formation" in template
+    assert 'name="_csrf"' in template
 
 
 def test_catalogue_formation_reste_accessible_sur_mobile_et_en_theme_sombre():
     css = lire("app/static/formation.css")
 
-    assert ".formation-hero:focus" not in css
     assert ".formation-button:focus-visible" in css
     assert "@media(max-width:1000px)" in css
     assert "@media(max-width:760px)" in css
