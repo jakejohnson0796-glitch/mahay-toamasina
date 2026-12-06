@@ -263,3 +263,250 @@ html[data-theme="sombre"] .formation-page .formation-card-bottom{border-color:#3
 html[data-theme="sombre"] .formation-page .formation-safety{border-color:#344d3d;background:linear-gradient(125deg,#1d3224,#1b2a22)}
 html[data-theme="sombre"] .formation-page .formation-safety :is(p,h2){color:#d1dfd4}
 @media(max-width:620px){.formation-hero-assurance{display:grid;grid-template-columns:1fr 1fr}.formation-hero-assurance span:last-child{grid-column:1/-1}}
+
+
+/* Lisibilite renforcée du Centre de formation en thème sombre.
+   Contraste accru, tailles minimales plus confortables et grille adaptée
+   à la largeur réellement disponible lorsque la navigation latérale est ouverte. */
+@media(max-width:1100px){
+  .formation-page .formation-highlights{grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+
+html[data-theme="sombre"] .formation-page{
+  color:#edf4ef;
+  color-scheme:dark;
+}
+html[data-theme="sombre"] .formation-page .formation-kicker{
+  color:#9bd9ad;
+  font-size:.76rem;
+  letter-spacing:.12em;
+}
+html[data-theme="sombre"] .formation-page .formation-hero-copy>p{
+  color:#d5e2d9;
+  font-size:1.04rem;
+  line-height:1.75;
+}
+html[data-theme="sombre"] .formation-page .formation-local-badge{
+  color:#e0f1e5;
+  background:#284332;
+  border-color:#56745d;
+}
+html[data-theme="sombre"] .formation-page .formation-hero-assurance{
+  color:#d2e1d7;
+  font-size:.82rem;
+}
+html[data-theme="sombre"] .formation-page .formation-hero-assurance b{
+  background:#31543d;
+  color:#c5f0d0;
+}
+html[data-theme="sombre"] .formation-page .formation-button-primary{
+  color:#fff!important;
+  background:#168052;
+  border-color:#168052;
+}
+html[data-theme="sombre"] .formation-page .formation-button-primary:hover{
+  background:#1b9560;
+  border-color:#1b9560;
+}
+html[data-theme="sombre"] .formation-page .formation-button-secondary{
+  color:#173a29!important;
+  background:#e5f1e8;
+  border-color:#c5dccb;
+}
+html[data-theme="sombre"] .formation-page .formation-button-secondary:hover{
+  color:#102c1e!important;
+  background:#f2faf4;
+}
+html[data-theme="sombre"] .formation-page .formation-panel-label{
+  color:#c7d8cc;
+  font-size:.75rem;
+  letter-spacing:.07em;
+}
+html[data-theme="sombre"] .formation-page .formation-panel-heading strong{
+  color:#f1f7f2;
+  font-size:1rem;
+}
+html[data-theme="sombre"] .formation-page .formation-panel-stats>div{
+  background:#263c2e;
+  border-color:#4b6952;
+}
+html[data-theme="sombre"] .formation-page .formation-panel-stats strong{
+  color:#a7edbb;
+  font-size:1.8rem;
+}
+html[data-theme="sombre"] .formation-page .formation-panel-stats span{
+  color:#d4e2d8;
+  font-size:.78rem;
+  line-height:1.4;
+}
+html[data-theme="sombre"] .formation-page .formation-path li{
+  border-color:#506457;
+}
+html[data-theme="sombre"] .formation-page .formation-path li strong{
+  color:#f0f6f1;
+  font-size:.9rem;
+}
+html[data-theme="sombre"] .formation-page .formation-path li small{
+  color:#d0ded4;
+  font-size:.8rem;
+  line-height:1.5;
+}
+html[data-theme="sombre"] .formation-page .formation-path li>span{
+  color:#17432b;
+  background:#d9f0df;
+}
+html[data-theme="sombre"] .formation-page .formation-panel-link{
+  color:#a8edbb;
+  font-size:.88rem;
+}
+html[data-theme="sombre"] .formation-page .formation-highlights article{
+  background:#20372a;
+  border-color:#496451;
+}
+html[data-theme="sombre"] .formation-page .formation-highlights h2{
+  color:#f1f7f2;
+  font-size:1.02rem;
+}
+html[data-theme="sombre"] .formation-page .formation-highlights p{
+  color:#d0ded4;
+  font-size:.9rem;
+  line-height:1.6;
+}
+html[data-theme="sombre"] .formation-page .formation-highlight-number{
+  color:#16412a;
+  background:#d9f0df;
+}
+html[data-theme="sombre"] .formation-page .formation-section-intro{
+  color:#cbd9cf;
+  font-size:.94rem;
+  line-height:1.65;
+}
+html[data-theme="sombre"] .formation-page .formation-count-pill{
+  color:#e0ebe3;
+  background:#24382a;
+  border-color:#526858;
+}
+html[data-theme="sombre"] .formation-page .formation-count-pill strong{
+  color:#a7edbb;
+}
+html[data-theme="sombre"] .formation-page .formation-filters label{
+  color:#e1ece4;
+  font-size:.84rem;
+}
+html[data-theme="sombre"] .formation-page .formation-filters input,
+html[data-theme="sombre"] .formation-page .formation-filters select{
+  color:#f0f6f1;
+  background:#17271d;
+  border-color:#526b58;
+}
+html[data-theme="sombre"] .formation-page .formation-filters input::placeholder{
+  color:#b5c7ba;
+  opacity:1;
+}
+html[data-theme="sombre"] .formation-page .formation-filter-reset{
+  color:#b7edc5;
+}
+html[data-theme="sombre"] .formation-page .formation-course-card,
+html[data-theme="sombre"] .formation-page .formation-session-card{
+  background:#203329;
+  border-color:#4a6250;
+}
+html[data-theme="sombre"] .formation-page .formation-chip{
+  color:#dcf1e1;
+  background:#31513a;
+}
+html[data-theme="sombre"] .formation-page .formation-mode,
+html[data-theme="sombre"] .formation-page .formation-session-duration{
+  color:#d4e2d8;
+  background:#304237;
+}
+html[data-theme="sombre"] .formation-page .formation-course-card h3,
+html[data-theme="sombre"] .formation-page .formation-session-card h3{
+  color:#f0f6f1;
+}
+html[data-theme="sombre"] .formation-page .formation-course-sub,
+html[data-theme="sombre"] .formation-page .formation-course-description,
+html[data-theme="sombre"] .formation-page .formation-session-card p,
+html[data-theme="sombre"] .formation-page .formation-muted,
+html[data-theme="sombre"] .formation-page .formation-card-note{
+  color:#d0ded4;
+}
+html[data-theme="sombre"] .formation-page .formation-session-date{
+  color:#a9e5bb!important;
+}
+html[data-theme="sombre"] .formation-page .formation-card-bottom{
+  border-color:#43594a;
+}
+html[data-theme="sombre"] .formation-page .formation-card-bottom a,
+html[data-theme="sombre"] .formation-page .formation-assistant-card a,
+html[data-theme="sombre"] .formation-page .formation-admin-link a,
+html[data-theme="sombre"] .formation-page .formation-safety a{
+  color:#a8edbb;
+}
+html[data-theme="sombre"] .formation-page .formation-enrolled{
+  color:#dff5e5;
+  background:#315b3e;
+}
+html[data-theme="sombre"] .formation-page .formation-empty{
+  color:#edf5ef;
+  background:#203329;
+  border-color:#657c6b;
+}
+html[data-theme="sombre"] .formation-page .formation-empty p{
+  color:#d0ded4;
+}
+html[data-theme="sombre"] .formation-page .formation-sessions-empty{
+  color:#d0ded4;
+  background:#203329;
+  border-color:#657c6b;
+}
+html[data-theme="sombre"] .formation-page .formation-safety{
+  color:#e1ece4;
+  background:#203329;
+  border-color:#4a6250;
+}
+html[data-theme="sombre"] .formation-page .formation-safety :is(p,h2){
+  color:#e1ece4;
+}
+html[data-theme="sombre"] .formation-page .formation-detail-description,
+html[data-theme="sombre"] .formation-page .formation-detail-objectifs,
+html[data-theme="sombre"] .formation-page .formation-module header p,
+html[data-theme="sombre"] .formation-page .formation-lesson p{
+  color:#d0ded4;
+}
+html[data-theme="sombre"] .formation-page .formation-assistant-card,
+html[data-theme="sombre"] .formation-page .formation-editor,
+html[data-theme="sombre"] .formation-page .formation-module{
+  color:#e1ece4;
+  background:#203329;
+  border-color:#4a6250;
+}
+html[data-theme="sombre"] .formation-page .formation-assistant-card p,
+html[data-theme="sombre"] .formation-page .formation-editor>p,
+html[data-theme="sombre"] .formation-page .formation-lesson-content{
+  color:#d0ded4;
+}
+html[data-theme="sombre"] .formation-page .formation-lesson{
+  border-color:#43594a;
+}
+html[data-theme="sombre"] .formation-page .formation-lesson-type{
+  color:#a8edbb;
+}
+html[data-theme="sombre"] .formation-page .formation-editor input,
+html[data-theme="sombre"] .formation-page .formation-editor select,
+html[data-theme="sombre"] .formation-page .formation-editor textarea,
+html[data-theme="sombre"] .formation-page .formation-report input,
+html[data-theme="sombre"] .formation-page .formation-report textarea{
+  color:#f0f6f1;
+  background:#17271d;
+  border-color:#526b58;
+}
+html[data-theme="sombre"] .formation-page :is(.formation-breadcrumb,.formation-breadcrumb a){
+  color:#c7e8d0;
+}
+@media(max-width:1100px){
+  .formation-page .formation-highlights article{min-height:104px;}
+}
+@media(max-width:620px){
+  .formation-page .formation-highlights{grid-template-columns:1fr;}
+}
